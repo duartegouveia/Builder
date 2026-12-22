@@ -228,3 +228,66 @@ test('record sheets include grouped view-only fields, blank forms exclude them',
   paint();
   assert.doesNotMatch(q('.paper-form-section').textContent,/codigo/);
 });
+
+const csvHeaders = ['Código', 'Nota'];
+const csvRows = [['0012', 'Primeira\nSegunda'], ['0030', 'Maçã']];
+
+test('CSV case 35: export and read two text records without splitting the note', () => {
+  const csv = exportToCSV(csvRows, csvHeaders);
+  assert.equal(csv, 'Código;Nota\n0012;"Primeira\nSegunda"\n0030;Maçã');
+  assert.deepEqual(parseCSV(csv), [{name: 'CSV', headers: csvHeaders, rows: csvRows}]);
+  assert.deepEqual(parseCSV('\uFEFF \r\n\t\r'), []);
+});
+
+for (const eol of ['\n', '\r\n', '\r']) {
+  test(`CSV preserves ${JSON.stringify(eol)} and counts physical lines before rejection`, () => {
+    const headers = [`Código, "A"${eol},,`, 'Nota', 'Fim'];
+    const rows = [['0012', `a${eol}${eol}b`, ''], ['0030', '\uFEFFMaçã', '']];
+    const csv = '\uFEFF' + eol + exportToCSV(rows, headers);
+    assert.deepEqual(parseCSV(csv), [{name: 'CSV', headers, rows}]);
+    assert.throws(() => parseCSV(csv + eol + `"0040";"aberta${eol}""fim""`), /linha 8\./);
+  });
+}
+
+test('CSV separator comes only from the logical header unless forced', () => {
+  assert.deepEqual(parseCSV('"a;"";"";",b,\r1,;;,')[0], {
+    name: 'CSV', headers: ['a;";";', 'b', ''], rows: [['1', ';;', '']],
+  });
+  assert.deepEqual(parseCSV('a,b,c\tb\r\t', '\t')[0], {
+    name: 'CSV', headers: ['a,b,c', 'b'], rows: [['', '']],
+  });
+  assert.deepEqual(parseCSV('a|b\r1|2')[0].rows, [['1','2']]);
+});
+
+test('CSV dialog: incomplete replacement clears preview and cannot commit any row', async ctx => {
+  const {writes} = setup(ctx);
+  await import('../client/src/relation-translations.js');
+  globalThis.t = window.t;
+  globalThis.tf = window.tf;
+  const errors = [];
+  window._rb.showToast = (msg, type) => errors.push({msg,type});
+  const columns = {Código:'string', Nota:'string'};
+  const copy = {relation:{name:'Cópia', columns, items:[]}, columnNames:csvHeaders,
+    columnTypes:Object.values(columns), columnAtts:Object.values(columns)};
+  const csv = exportToCSV(csvRows, csvHeaders);
+  await upload(copy, csv);
+  assert.equal(q('.import-preview-table tbody').rows.length, 2);
+  const confirm = q('.import-confirm');
+  assert.equal(confirm.disabled, false);
+  const drop = async text => {
+    const event = new window.Event('drop');
+    event.dataTransfer = {files:[{name:'dados.csv',size:text.length,text:async()=>text}]};
+    q('.import-dropzone').dispatchEvent(event);
+    await new Promise(resolve => setTimeout(resolve, 0));
+  };
+  await drop(csv + '\r\n0040;"aberta\r\nfim');
+  assert.deepEqual(errors, [{msg:'CSV: aspas por fechar no campo iniciado na linha 5.', type:'error'}]);
+  assert.equal(q('.import-preview-table'), null);
+  assert.equal(confirm.disabled, true);
+  confirm.click();
+  assert.deepEqual(copy.relation.items, []);
+  assert.deepEqual(writes, []);
+  await drop(csv);
+  confirm.click();
+  assert.deepEqual(copy.relation.items, csvRows);
+});

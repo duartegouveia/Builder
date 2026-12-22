@@ -1,5 +1,5 @@
 // ─── Import from File ───────────────────────────────────────────────────
-import { parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
+import { UnclosedCSVFieldError, parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
 import { exportToCSV, downloadFile } from './export.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { parseSpreadsheetCellValue } from '../ui/row-operations.js';
@@ -823,12 +823,20 @@ export function showImportDialog(st) {
   let reviewedMapping = [];
   let reviewedItems;
   const mappingValues = () => columnMapping.map(m => m.destSelect.value);
+  let readVersion = 0;
   let parsedTables = [];
   let currentTable = null;
   let columnMapping = [];
   // For join (virtual) imports: per-segment-id source-column index to match
   // existing records by (instead of always creating a new record).
   let matchBySegment = {};
+
+  function reportFileError(err) {
+    const message = err instanceof UnclosedCSVFieldError
+      ? tf('relation.import.csv_unclosed_field', {line: err.line})
+      : tf('relation.toast.file_error', {msg: err.message});
+    _rb('showToast')(message, 'error');
+  }
 
   dropzone.addEventListener('click', () => fileInput.click());
   dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -855,6 +863,22 @@ export function showImportDialog(st) {
    *   loop variable name `t`, which works but could confuse readers.
    */
   async function processFile(file) {
+    const version = ++readVersion;
+    // A failed or superseded read must never leave a previous import actionable.
+    currentTable = null;
+    parsedTables = [];
+    columnMapping = [];
+    reviewedRows = [];
+    reviewedMapping = [];
+    reviewedItems = undefined;
+    matchBySegment = {};
+    confirmBtn.disabled = true;
+    for (const el of [stepTables, stepPreview, stepMapping, stepText, editTextBtn, confirmBtn]) {
+      el.style.display = 'none';
+    }
+    for (const el of [tableSelect, previewWrap, mappingBody]) el.replaceChildren();
+    textArea.value = '';
+    editTextBtn.textContent = t('relation.import.edit_text_btn');
     const ext = file.name.split('.').pop().toLowerCase();
     fileInfo.style.display = '';
     fileInfo.textContent = tf('relation.import.file_info', {name: file.name, size: (file.size / 1024).toFixed(1)});
@@ -862,7 +886,7 @@ export function showImportDialog(st) {
 
     try {
       const text = await file.text();
-      parsedTables = [];
+      if (version !== readVersion) return;
 
       if (ext === 'csv' || ext === 'tsv' || ext === 'txt') {
         parsedTables = parseCSV(text, ext === 'tsv' ? '\t' : null);
@@ -901,7 +925,10 @@ export function showImportDialog(st) {
 
       selectTable(0);
     } catch (err) {
-      _rb('showToast')(tf('relation.toast.file_error', {msg: err.message}), 'error');
+      if (version !== readVersion) return;
+      fileInput.value = '';
+      dropzone.style.display = '';
+      reportFileError(err);
     }
   }
 
@@ -1214,7 +1241,7 @@ export function showImportDialog(st) {
         buildMapping(currentTable);
         showPreview(currentTable);
       } catch (err) {
-        _rb('showToast')(tf('relation.toast.file_error', {msg:err.message}), 'error');
+        reportFileError(err);
         return;
       }
       stepText.style.display = 'none';

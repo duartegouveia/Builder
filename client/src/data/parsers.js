@@ -1,3 +1,10 @@
+export class UnclosedCSVFieldError extends Error {
+  constructor(line) {
+    super(`CSV: aspas por fechar no campo iniciado na linha ${line}.`);
+    this.line = line;
+  }
+}
+
 /**
  * @function parseCSV
  * @description Parses CSV text into a structured array of table objects. Detects the separator
@@ -9,23 +16,33 @@
  * Pattern: Returns array for consistency with multi-table parsers (HTML, ExcelXML).
  */
 export function parseCSV(text, forceSep) {
-  text = text.replace(/^\uFEFF/, '').replace(/^(?:[ \t]*\r?\n)+/, '');
-  const sep = forceSep || detectCSVSeparator(text);
+  text = text.replace(/^\uFEFF/, '');
+  let sep = forceSep;
   const records = [];
   let start = 0;
-  let quoted = false;
+  let line = 1;
+  let openingLine = null;
   for (let i = 0; i <= text.length; i++) {
     const ch = text[i];
     if (ch === '"') {
-      if (quoted && text[i + 1] === '"') i++;
-      else quoted = !quoted;
-    } else if (!quoted && (ch === '\r' || ch === '\n' || i === text.length)) {
-      const record = text.slice(start, i);
-      if (record.trim()) records.push(parseCSVLine(record, sep));
-      start = i + 1;
+      // Leave both escaped quotes in the slice for parseCSVLine to decode.
+      if (openingLine !== null && text[i + 1] === '"') i++;
+      else openingLine = openingLine === null ? line : null;
+    } else if (ch === '\r' || ch === '\n' || i === text.length) {
+      const end = i;
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      if (openingLine === null) {
+        const record = text.slice(start, end);
+        if (record.trim() || (records.length && sep === '\t' && record.includes('\t'))) {
+          sep ||= detectCSVSeparator(record);
+          records.push(parseCSVLine(record, sep));
+        }
+        start = i + 1;
+      }
+      line++;
     }
   }
-  if (quoted) throw new Error('CSV: "…"');
+  if (openingLine !== null) throw new UnclosedCSVFieldError(openingLine);
   if (!records.length) return [];
   const [headers, ...rows] = records;
   return [{ name: 'CSV', headers, rows }];
