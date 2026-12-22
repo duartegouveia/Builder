@@ -62,7 +62,7 @@ export function renderPagination(st = state) {
         ${cardinalityMaxReached ? `<span class="cardinality-warning cardinality-max-warning" title="${tf('relation.cardinality.max_reached', {max: cardinalityMax})}">⚠ max ${cardinalityMax}</span>` : ''}
       </div>
       <div class="pagination-actions${showMulticheck && (st.rel_options.general_multi_options || []).length > 0 ? '' : ' hidden'}">
-        ${buildMultiOptionsMenuHtml(st, selectedRecords, filteredRecords)}
+        ${buildMultiOptionsMenuHtml(st, selectedRecords, filteredRecords, getSortedIndices(st))}
       </div>
     </div>
     <div class="pagination-right">

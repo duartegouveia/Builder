@@ -34,7 +34,7 @@
 import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSortedIndices,
   getCurrentView, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage,
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
-  getShowAllDescendants, setShowAllDescendants } from '../core/state.js';
+  getShowAllDescendants, setShowAllDescendants, getFilters, getQuickSearchText } from '../core/state.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
@@ -148,7 +148,7 @@ function getColumnOptions(st, colName) { return _deps.getColumnOptions ? _deps.g
  * @param {number} filteredCount — Number of filtered (visible) rows.
  * @returns {string} HTML string for the menu.
  */
-function buildMultiOptionsMenuHtml(st, selectedCount, filteredCount) { return _deps.buildMultiOptionsMenuHtml ? _deps.buildMultiOptionsMenuHtml(st, selectedCount, filteredCount) : ''; }
+function buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, matchingIndices) { return _deps.buildMultiOptionsMenuHtml ? _deps.buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, matchingIndices) : ''; }
 
 /**
  * Dispatches a multi-row action (e.g. delete, export) on the selected rows.
@@ -273,7 +273,10 @@ export function renderCardsView(st = state) {
   if (_deps.applySorting) {
     _deps.applySorting(st);
   }
-  if (getSortedIndices(st).length === 0 && getFilteredIndices(st).length === 0) {
+  const hasActiveFilter = Object.keys(getFilters(st) || {}).length > 0 ||
+    Boolean(getQuickSearchText(st)) ||
+    shouldShowHierarchy(st);
+  if (!hasActiveFilter && getSortedIndices(st).length === 0 && getFilteredIndices(st).length === 0) {
     setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
     setSortedIndices(st, [...getFilteredIndices(st)]);
   }
@@ -601,7 +604,7 @@ export function renderCardsView(st = state) {
   navHtml += '</div>';
   const hasMultiOpts = (st.rel_options.general_multi_options || []).length > 0;
   navHtml += '<div class="cards-actions' + (showMulticheck && hasMultiOpts ? '' : ' hidden') + '">';
-  navHtml += buildMultiOptionsMenuHtml(st, selectedCount, filteredCount);
+  navHtml += buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, indices);
   navHtml += '</div>';
   navHtml += '</div>';
 
@@ -631,6 +634,7 @@ export function renderCardsView(st = state) {
         getSelectedRows(st).delete(idx);
       }
       e.target.closest('.data-card').classList.toggle('selected', e.target.checked);
+      renderCardsView(st);
     });
   });
   

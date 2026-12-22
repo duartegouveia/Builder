@@ -37,6 +37,7 @@ import { CARDINALITY_BLOCKED_MULTI, DEFAULT_REL_OPTIONS } from '../core/constant
 import { generateGuid } from '../kinds/guid.js';
 import { generateUlid } from '../kinds/ulid.js';
 import { generateFid } from '../kinds/fid.js';
+import { resolveUnselectedTargets } from '../views/row-selection.js';
 
 let deps = {};
 
@@ -61,15 +62,19 @@ export function setMultiOpsDeps(d) {
  * @param {number} [filteredCount=0] - Total number of rows after filtering.
  * @returns {Array<{value: string, icon: string, label: string, disabled: boolean}>} Ordered operation descriptors.
  */
-export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0) {
-  const { t, tf, isCardinalityMaxReached } = deps;
+export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0, matchingIndices = null) {
+  const { t, tf, isCardinalityMaxReached, getSelectedRows, getSortedIndices } = deps;
+  const scope = matchingIndices || (getSortedIndices ? getSortedIndices(st) : []);
+  const selected = getSelectedRows ? getSelectedRows(st) : new Set();
+  const items = (st.relation && Array.isArray(st.relation.items)) ? st.relation.items : [];
+  const unselectedCount = resolveUnselectedTargets(items, scope, selected).targets.length;
   const multiOperationsMap = {
     'Invert Page': { value: 'invert-page', icon: '↔', label: t('relation.multiops.invert_page') },
     'Invert All': { value: 'invert-all', icon: '↔', label: t('relation.multiops.invert_all') },
     'Check All': { value: 'select-all', icon: '✓', label: t('relation.multiops.check_all') },
     'Uncheck All': { value: 'deselect-all', icon: '✗', label: t('relation.multiops.uncheck_all') },
     'Remove Checked': { value: 'remove-selected', icon: '✕', label: tf('relation.multiops.remove_checked', {count: selectedCount}), needsSelection: true },
-    'Remove Unchecked': { value: 'remove-unselected', icon: '✕', label: tf('relation.multiops.remove_unchecked', {count: filteredCount - selectedCount}), needsSelection: true },
+    'Remove Unchecked': { value: 'remove-unselected', icon: '✕', label: tf('relation.multiops.remove_unchecked', {count: unselectedCount}), needsSelection: true },
     'Multi View': { value: 'multi-view', icon: '👁', label: tf('relation.multiops.multi_view_label', {count: selectedCount}), needsSelection: true },
     'Multi Edit': { value: 'multi-edit', icon: '✏️', label: tf('relation.multiops.multi_edit_label', {count: selectedCount}), needsSelection: true },
     'Group Edit': { value: 'group-edit', icon: '📝', label: tf('relation.multiops.group_edit_label', {count: selectedCount}), needsSelection: true },
@@ -87,7 +92,8 @@ export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0)
       const op = multiOperationsMap[opt];
       const selectionDisabled = op.needsSelection && selectedCount === 0;
       const cardinalityDisabled = maxReached && CARDINALITY_BLOCKED_MULTI.has(op.value);
-      const disabled = selectionDisabled || cardinalityDisabled;
+      const disabled = selectionDisabled || cardinalityDisabled ||
+        (op.value === 'remove-unselected' && unselectedCount === 0);
       return { ...op, disabled };
     });
 }
@@ -100,8 +106,8 @@ export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0)
  * @param {number} [filteredCount=0] - Total filtered row count.
  * @returns {string} Concatenated HTML option strings.
  */
-export function buildMultiOptionsHtml(st, selectedCount = 0, filteredCount = 0) {
-  return getMultiOperationsList(st, selectedCount, filteredCount)
+export function buildMultiOptionsHtml(st, selectedCount = 0, filteredCount = 0, matchingIndices = null) {
+  return getMultiOperationsList(st, selectedCount, filteredCount, matchingIndices)
     .map(op => `<option value="${op.value}"${op.disabled ? ' disabled' : ''}>${op.icon} ${op.label}</option>`)
     .join('\n        ');
 }
@@ -115,9 +121,9 @@ export function buildMultiOptionsHtml(st, selectedCount = 0, filteredCount = 0) 
  * @param {number} [filteredCount=0] - Total filtered row count.
  * @returns {string} Complete HTML for the checked-actions dropdown menu.
  */
-export function buildMultiOptionsMenuHtml(st, selectedCount = 0, filteredCount = 0) {
+export function buildMultiOptionsMenuHtml(st, selectedCount = 0, filteredCount = 0, matchingIndices = null) {
   const { t } = deps;
-  const items = getMultiOperationsList(st, selectedCount, filteredCount);
+  const items = getMultiOperationsList(st, selectedCount, filteredCount, matchingIndices);
   const itemsHtml = items
     .map(op => `<button class="column-menu-item" data-action="${op.value}" data-testid="button-multi-${op.value}"${op.disabled ? ' disabled' : ''}>${op.icon} ${op.label}</button>`)
     .join('\n      ');
@@ -180,8 +186,8 @@ export function handleMultiAction(st, action, options = {}) {
       removeSelectedRows(st);
       break;
     case 'remove-unselected':
-      removeUnselectedRows(st);
-      break;
+      removeUnselectedRows(st, getAllIndices(), renderFn || (() => renderTable(st)));
+      return;
     case 'multi-view':
       showMultiViewDialog(st);
       break;

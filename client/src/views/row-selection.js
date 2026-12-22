@@ -7,9 +7,13 @@
  * setRowSelectionDeps.
  */
 
-import { state, getSortedIndices, getSelectedRows, setCurrentPage } from '../core/state.js';
+import {
+  state, getSortedIndices, getSelectedRows, setSelectedRows, setCurrentPage,
+  getCurrentView, getCardsCurrentPage, setCardsCurrentPage, getCardsPageSize,
+  getPageSize, getCurrentPage,
+} from '../core/state.js';
 import { logOperation, buildRowRecord, getRowId } from '../core/utils.js';
-import { showToast } from '../ui/dialogs.js';
+import { showToast, showConfirmDialog } from '../ui/dialogs.js';
 import { renderTable } from './table.js';
 
 let _deps = {};
@@ -18,8 +22,89 @@ function el(...a) { return _deps.el(...a); }
 function getCurrentPageIndices(...a) { return _deps.getCurrentPageIndices(...a); }
 function updateJsonOutput(...a) { return _deps.updateJsonOutput(...a); }
 
-function t(key) { return (typeof window.t === 'function') ? window.t(key) : key; }
-function tf(key, vars) { return (typeof window.tf === 'function') ? window.tf(key, vars) : t(key); }
+function t(key) { return (typeof window !== 'undefined' && typeof window.t === 'function') ? window.t(key) : key; }
+function tf(key, vars) { return (typeof window !== 'undefined' && typeof window.tf === 'function') ? window.tf(key, vars) : t(key); }
+function notify(...args) { return (_deps.showToast || showToast)(...args); }
+
+/**
+ * Resolves unselected targets only within the supplied pre-pagination scope.
+ * Invalid and duplicate indices are ignored so stale view indices cannot remove
+ * rows outside the scope or address a different item.
+ */
+export function resolveUnselectedTargets(items, matchingIndices, selected) {
+  const scope = [...new Set(matchingIndices || [])]
+    .filter(index => Number.isInteger(index) && index >= 0 && index < items.length);
+  const targets = scope.filter(index => !selected.has(index));
+  const remove = new Set(targets);
+  return {
+    scope,
+    targets,
+    nextItems: items.filter((_, index) => !remove.has(index)),
+  };
+}
+
+function rowIdentity(st, row) {
+  const id = getRowId(st, row);
+  return id === null || id === undefined ? row : `id:${typeof id}:${String(id)}`;
+}
+
+function identitySequence(st, items, indices) {
+  return indices.map(index => rowIdentity(st, items[index]));
+}
+
+function sameIdentitySequence(a, b) {
+  return a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
+}
+
+function remapSelectedRows(st, selectedIdentities) {
+  const wanted = new Set(selectedIdentities);
+  const next = new Set();
+  st.relation.items.forEach((row, index) => {
+    if (wanted.has(rowIdentity(st, row))) next.add(index);
+  });
+  setSelectedRows(st, next);
+}
+
+function captureSelectedIdentities(st) {
+  const items = st.relation.items;
+  return [...getSelectedRows(st)]
+    .filter(index => Number.isInteger(index) && index >= 0 && index < items.length)
+    .map(index => rowIdentity(st, items[index]));
+}
+
+function buildRemoveUnselectedConfirmMessage(count, outsideCount) {
+  if (outsideCount <= 0) {
+    const key = count === 1
+      ? 'relation.confirm.remove_unselected_only_one'
+      : 'relation.confirm.remove_unselected_only_many';
+    return tf(key, { count });
+  }
+  if (outsideCount === 1) {
+    const key = count === 1
+      ? 'relation.confirm.remove_unselected_scope_one_out_one'
+      : 'relation.confirm.remove_unselected_scope_many_out_one';
+    return tf(key, { count, outside: outsideCount });
+  }
+  const key = count === 1
+    ? 'relation.confirm.remove_unselected_scope_one'
+    : 'relation.confirm.remove_unselected_scope_many';
+  return tf(key, { count, outside: outsideCount });
+}
+
+function updateCurrentPageAfterMutation(st, matchingCount) {
+  const view = getCurrentView(st);
+  if (view === 'cards') {
+    const size = getCardsPageSize(st);
+    if (size === 'all') return;
+    const pages = Math.max(1, Math.ceil(matchingCount / Math.max(1, Number(size) || 1)));
+    setCardsCurrentPage(st, Math.min(getCardsCurrentPage(st), pages));
+    return;
+  }
+  const size = getPageSize(st);
+  if (size === 'all') return;
+  const pages = Math.max(1, Math.ceil(matchingCount / Math.max(1, Number(size) || 1)));
+  setCurrentPage(st, Math.min(getCurrentPage(st), pages));
+}
 
 /**
  * Syncs the header "select all" checkbox state (checked/unchecked/indeterminate)
@@ -146,30 +231,79 @@ export function restoreRemovedRows(st, removedRows) {
  * Logs the operation and resets pagination.
  * @param {object} [st=state] - Relation state
  */
-export function removeUnselectedRows(st = state) {
-  if (getSelectedRows(st).size === 0) return;
-  
-  const unselectedCount = getSortedIndices(st).length - getSelectedRows(st).size;
-  if (!confirm(tf('relation.confirm.remove_unselected', {unselected: unselectedCount, selected: getSelectedRows(st).size}))) return;
-  
-  const selectedIndices = [...getSelectedRows(st)].sort((a, b) => a - b);
-  const allIndices = new Set(selectedIndices);
-  const removedIds = st.relation.items
-    .map((row, i) => allIndices.has(i) ? null : getRowId(st, row))
-    .filter(id => id !== null);
-  // Snapshot the full ordering before wiping so an "Undo" can restore every row.
-  const previousItems = st.relation.items.slice();
-  st.relation.items = selectedIndices.map(idx => st.relation.items[idx]);
-  
-  getSelectedRows(st).clear();
-  logOperation(st, { op: 'remove_unselected', removed: unselectedCount, removed_ids: removedIds });
-  setCurrentPage(st, 1);
-  renderTable(st);
-  updateJsonOutput(st);
-  showToast(tf('relation.toast.records_deleted', {count: unselectedCount}), 'success', 8000, {
-    actionLabel: t('relation.toast.undo'),
-    onAction: () => restoreItemsSnapshot(st, previousItems, unselectedCount)
+export function removeUnselectedRows(st = state, matchingIndices = getSortedIndices(st), renderFn = null) {
+  const initialItems = st.relation.items;
+  const selected = getSelectedRows(st);
+  const initial = resolveUnselectedTargets(initialItems, matchingIndices, selected);
+  if (initial.targets.length === 0) return false;
+
+  const targetIdentities = identitySequence(st, initialItems, initial.targets);
+  const scopeIdentities = identitySequence(st, initialItems, initial.scope);
+  const removedRows = initial.targets.map(idx => {
+    const removed = new Set(initial.targets);
+    let before = idx - 1;
+    while (before >= 0 && removed.has(before)) before--;
+    let after = idx + 1;
+    while (after < initialItems.length && removed.has(after)) after++;
+    return {
+      idx,
+      row: initialItems[idx],
+      id: getRowId(st, initialItems[idx]),
+      beforeRow: before >= 0 ? initialItems[before] : null,
+      afterRow: after < initialItems.length ? initialItems[after] : null,
+    };
   });
+  const outsideCount = initialItems.length - initial.scope.length;
+  const count = initial.targets.length;
+  const confirmText = buildRemoveUnselectedConfirmMessage(count, outsideCount);
+  const confirm = _deps.showConfirmDialog || showConfirmDialog;
+
+  confirm(confirmText, () => {
+    const currentItems = st.relation.items;
+    const currentScope = _deps.getMatchingIndices
+      ? _deps.getMatchingIndices(st)
+      : getSortedIndices(st);
+    const current = resolveUnselectedTargets(currentItems, currentScope, getSelectedRows(st));
+    const currentTargetIdentities = identitySequence(st, currentItems, current.targets);
+    const currentScopeIdentities = identitySequence(st, currentItems, current.scope);
+    if (
+      !sameIdentitySequence(scopeIdentities, currentScopeIdentities) ||
+      !sameIdentitySequence(targetIdentities, currentTargetIdentities)
+    ) {
+      notify(t('relation.toast.remove_unselected_scope_changed'), 'warning');
+      if (current.targets.length > 0) {
+        removeUnselectedRows(st, currentScope, renderFn);
+      }
+      return;
+    }
+
+    const selectedBeforeIds = captureSelectedIdentities(st);
+    const removedIds = current.targets
+      .map(index => getRowId(st, currentItems[index]))
+      .filter(id => id !== null && id !== undefined);
+    const removedRecords = current.targets.map(index => buildRowRecord(st, currentItems[index]));
+    st.relation.items = current.nextItems;
+    remapSelectedRows(st, selectedBeforeIds);
+
+    logOperation(st, {
+      op: 'remove_unselected',
+      removed: current.targets.length,
+      removed_ids: removedIds,
+      records: removedRecords,
+    });
+    const nextMatching = _deps.getMatchingIndices
+      ? _deps.getMatchingIndices(st)
+      : getSortedIndices(st);
+    updateCurrentPageAfterMutation(st, nextMatching.length);
+    const render = renderFn || (() => renderTable(st));
+    render();
+    updateJsonOutput(st);
+    notify(tf('relation.toast.records_deleted', {count}), 'success', 8000, {
+      actionLabel: t('relation.toast.undo'),
+      onAction: () => restoreItemsSnapshot(st, { removedRows }, count, renderFn),
+    });
+  });
+  return true;
 }
 
 /**
@@ -179,12 +313,42 @@ export function removeUnselectedRows(st = state) {
  * @param {Array} previousItems - The full items array as it was before deletion
  * @param {number} restoredCount - Number of rows that were removed (for the toast)
  */
-export function restoreItemsSnapshot(st, previousItems, restoredCount) {
-  if (!previousItems) return;
-  st.relation.items = previousItems;
-  logOperation(st, { op: 'restore_removed', count: restoredCount });
-  setCurrentPage(st, 1);
-  renderTable(st);
+export function restoreItemsSnapshot(st, snapshotOrItems, restoredCount, renderFn = null) {
+  if (!snapshotOrItems) return;
+  const removedRows = Array.isArray(snapshotOrItems)
+    ? snapshotOrItems
+      .map((row, idx) => ({ row, idx }))
+      .filter(entry => !st.relation.items.includes(entry.row))
+    : (snapshotOrItems.removedRows || []);
+  if (removedRows.length === 0) return;
+
+  const selectedBeforeIds = captureSelectedIdentities(st);
+  const items = st.relation.items;
+  const inserted = [];
+  for (const entry of [...removedRows].sort((a, b) => a.idx - b.idx)) {
+    const { row, id } = entry;
+    const alreadyPresent = id !== null && id !== undefined
+      ? items.some(item => Object.is(getRowId(st, item), id))
+      : items.includes(row);
+    if (alreadyPresent) continue;
+    const afterIndex = entry.afterRow ? items.indexOf(entry.afterRow) : -1;
+    const beforeIndex = entry.beforeRow ? items.indexOf(entry.beforeRow) : -1;
+    const at = afterIndex >= 0
+      ? afterIndex
+      : beforeIndex >= 0
+        ? beforeIndex + 1
+        : Math.min(entry.idx, items.length);
+    items.splice(at, 0, row);
+    inserted.push(row);
+  }
+  if (inserted.length === 0) return;
+  remapSelectedRows(st, selectedBeforeIds);
+  logOperation(st, { op: 'restore_removed', count: inserted.length });
+  const matching = _deps.getMatchingIndices
+    ? _deps.getMatchingIndices(st)
+    : getSortedIndices(st);
+  updateCurrentPageAfterMutation(st, matching.length);
+  (renderFn || (() => renderTable(st)))();
   updateJsonOutput(st);
-  showToast(tf('relation.toast.records_restored', {count: restoredCount}), 'success');
+  notify(tf('relation.toast.records_restored', {count: inserted.length}), 'success');
 }

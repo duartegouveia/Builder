@@ -1415,7 +1415,16 @@ import { setTableInstanceDeps, askAIWithState, getSortIndicatorWithState, update
 setTableInstanceDeps({ el, getCurrentPageIndices, isCardinalityMaxReached, shouldShowHierarchy, showStatisticsPanelForInstance });
 
 import { setRowSelectionDeps, updateHeaderCheckbox, toggleSelectAll, invertSelection, removeSelectedRows, restoreRemovedRows, removeUnselectedRows, restoreItemsSnapshot } from './views/row-selection.js';
-setRowSelectionDeps({ el, getCurrentPageIndices, updateJsonOutput });
+setRowSelectionDeps({
+  el,
+  getCurrentPageIndices,
+  updateJsonOutput,
+  getMatchingIndices(st) {
+    applyFilters(st);
+    applySorting(st);
+    return getSortedIndices(st);
+  },
+});
 
 
 /**
