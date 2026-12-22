@@ -348,20 +348,29 @@ export function undoSavedSnapshot(st) {
   return true;
 }
 
-function showUndo(st, undo) {
+function showUndo(st, undo, entry) {
   const host = st.container?.querySelector('.view-tabs') || st.container?.querySelector('.saved-panel');
   if (!host) return;
   const banner = document.createElement('div');
   banner.className = 'saved-undo';
   banner.setAttribute('role', 'status');
-  banner.textContent = t('relation.saved.undo_hint');
+  banner.dataset.testid = 'saved-manual-restore-banner';
+  banner.dataset.restoreSource = 'saved-snapshot';
+  const title = document.createElement('strong');
+  title.className = 'saved-undo-title';
+  title.textContent = entry?.name
+    ? tf('relation.saved.manual_restore_notice', { name: entry.name })
+    : t('relation.saved.manual_restore_generic');
+  const hint = document.createElement('span');
+  hint.className = 'saved-undo-hint';
+  hint.textContent = t('relation.saved.undo_hint');
   const button = document.createElement('button');
   button.className = 'btn btn-outline btn-sm';
   button.textContent = t('relation.saved.undo');
   button.onclick = () => {
     if (!undoSavedSnapshot(st)) banner.remove();
   };
-  banner.append(button);
+  banner.append(title, hint, button);
   host.after(banner);
   undo.banner = banner;
 }
@@ -379,7 +388,7 @@ export function restoreSavedSnapshot(st, entry, expected) {
   undo.revision = revision(st, inc);
   undoByRelation.get(st.relation)?.banner?.remove();
   undoByRelation.set(st.relation, undo);
-  showUndo(st, undo);
+  showUndo(st, undo, entry);
   if (inc.format && !inc.records) _deps.showToast?.(t('relation.toast.format_restored'), 'info');
   if (inc.log) _deps.showToast?.(tf('relation.toast.log_restored', { count: data.log.length }), 'info');
   return null;

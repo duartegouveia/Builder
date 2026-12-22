@@ -39,6 +39,7 @@ import { initBarControls } from './ui/superadmin.js';
   import { showRowEditDialog } from './ui/row-operations.js';
   import { destroySchemaNav, renderSchemaNav } from './ui/schema-nav.js';
   import { initSyncPanel } from './ui/sync-panel.js';
+import { initRelationPersistenceIndicator, renderRelationPersistenceIndicator } from './ui/relation-persistence-indicator.js';
   import { initThemeManager } from './ui/theme-manager.js';
   import { addClustersAsColumn, runClustering } from './views/clustering.js';
   import { analyzeAllPairs, calculateCorrelation } from './views/correlation.js';
@@ -266,6 +267,7 @@ export function init() {
   });
 
   try { initSyncPanel(); } catch (e) { console.error('[sync-panel] init failed', e); }
+  try { initRelationPersistenceIndicator(() => state); } catch (e) { console.error('[persistence-indicator] init failed', e); }
   try { initDatapotInbox(); } catch (e) { console.error('[datapot-inbox] init failed', e); }
   try { initDatapotsPanel(); } catch (e) { console.error('[datapots-panel] init failed', e); }
   try { initActionpotsPanel(); } catch (e) { console.error('[actionpots-panel] init failed', e); }
@@ -1540,6 +1542,7 @@ export function init() {
     }
 
     updateRelationTitleH2();
+    renderRelationPersistenceIndicator(state);
     return mainState;
   }
   

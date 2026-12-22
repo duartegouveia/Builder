@@ -82,6 +82,8 @@ export function buildClientOpId(relName, localOpId) {
 const subscribers = new Set();
 let _localOpSeq = 1;
 let _localIdSeq = 1;
+let _notifying = false;
+const _lastSummaryByRel = new Map();
 // Stable identity for rows that have no id at all: assign a deterministic
 // per-row marker the first time we see the row instance.
 const _rowLocalIds = new WeakMap();
@@ -110,7 +112,13 @@ function writeStore(store) {
 }
 
 function notify() {
-  subscribers.forEach(fn => { try { fn(); } catch (e) {} });
+  if (_notifying) return;
+  _notifying = true;
+  try {
+    subscribers.forEach(fn => { try { fn(); } catch (e) {} });
+  } finally {
+    _notifying = false;
+  }
 }
 
 function nextLocalOpId() { return _localOpSeq++; }
@@ -130,6 +138,7 @@ function defaultEntry() {
     baseline: { items: [], established: false, establishedAt: null },
     queue: [],
     ackedDpOpIds: [],
+    lastSyncedAt: null,
     error: null,
     updatedAt: null
   };
@@ -331,7 +340,62 @@ export function recomputeRelation(st) {
   writeStore(store);
 
   const total = entry.queue.length + datapotOps.length;
+  const status = total > 0 ? 'pending' : (entry.lastSyncedAt && !entry.error ? 'synced' : 'unsynced');
+  const prevSummary = _lastSummaryByRel.get(relName);
+  const nextSummary = `${status}|${total}|${entry.lastSyncedAt || ''}|${entry.error || ''}`;
+  if (prevSummary !== nextSummary) {
+    _lastSummaryByRel.set(relName, nextSummary);
+    notify();
+  }
   return { queue: entry.queue.slice(), datapotOps, total, error: entry.error };
+}
+
+/**
+ * Returns a strict read-only sync status for a relation (by state object or name):
+ *   - 'pending': confirmed pending ops exist in the local queue or DataPot log.
+ *   - 'synced': server acknowledgements were received (`applyAcks`) and no pending ops or error remain.
+ *   - 'unsynced': never confirmed by the server (e.g. bundled catalog or local-only IDB writes).
+ */
+export function getRelationSyncStatus(target) {
+  const isStateObj = !!(target && typeof target === 'object' && target.relation);
+  if (isStateObj && target.relation._virtual) {
+    return {
+      relName: getRelationKey(target),
+      status: 'unsynced',
+      pendingCount: 0,
+      lastSyncedAt: null,
+      error: null,
+      virtual: true,
+    };
+  }
+  const relName = isStateObj ? getRelationKey(target) : (typeof target === 'string' ? target : null);
+  if (!relName) {
+    return { relName: null, status: 'unsynced', pendingCount: 0, lastSyncedAt: null, error: null };
+  }
+  const store = readStore();
+  const entry = store[relName] || null;
+  const queueCount = entry && Array.isArray(entry.queue) ? entry.queue.length : 0;
+
+  const st = isStateObj
+    ? target
+    : relationsRegistry.find(s => s && s.relation && getRelationKey(s) === relName) || null;
+  let dpCount = 0;
+  if (st) {
+    const registry = getDatapotRegistry();
+    const relKey = (st.uid || (st.relation && st.relation.name)) || 'default';
+    const log = getRelationLog(registry, relKey);
+    const acked = new Set(((entry && entry.ackedDpOpIds) || []).map(String));
+    dpCount = (log && Array.isArray(log.ops) ? log.ops : []).filter(op => !acked.has(String(op.id))).length;
+  }
+
+  const pendingCount = queueCount + dpCount;
+  const lastSyncedAt = (entry && entry.lastSyncedAt) || null;
+  const error = (entry && entry.error) || null;
+  const status = pendingCount > 0
+    ? 'pending'
+    : (lastSyncedAt && !error ? 'synced' : 'unsynced');
+
+  return { relName, status, pendingCount, lastSyncedAt, error };
 }
 
 /**
@@ -496,9 +560,18 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
     .filter(r => !isLocalId(r.id));
   entry.baseline.established = true;
   entry.error = null;
+  const hasServerAck =
+    ((recordAcks && Array.isArray(recordAcks.created) && recordAcks.created.length > 0) ||
+     (recordAcks && Array.isArray(recordAcks.updated) && recordAcks.updated.length > 0) ||
+     (recordAcks && Array.isArray(recordAcks.deleted) && recordAcks.deleted.length > 0) ||
+     ackOk.size > 0);
+  if (hasServerAck) {
+    entry.lastSyncedAt = new Date().toISOString();
+  }
   entry.updatedAt = new Date().toISOString();
 
   writeStore(store);
+  _lastSummaryByRel.delete(relName);
   notify();
 }
 
@@ -509,6 +582,7 @@ export { rowToRecordExternal as rowToRecord };
  * Test/debug only: forget every persisted snapshot/queue for every relation.
  */
 export function clearAllSyncState() {
+  _lastSummaryByRel.clear();
   writeStore({});
   notify();
 }

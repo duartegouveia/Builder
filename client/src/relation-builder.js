@@ -1236,6 +1236,9 @@ function updateJsonOutput(st = state) {
       invalidateOptionsSourceCache();
     }
   }
+  try {
+    if (st && st.relation && !st.relation._virtual) recomputeRelation(st);
+  } catch (e) {}
   updateTextarea(st);
   outputRelationState(st);
 }

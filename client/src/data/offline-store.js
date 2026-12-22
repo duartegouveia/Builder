@@ -26,6 +26,25 @@ const STORE_RELATIONS = 'relations';
 
 let _dbPromise = null;
 
+// In-memory persistence metadata per relation (never persisted or added to IDB keys).
+const _recoveredRelations = new Map(); // name -> { savedAt: number | null, recoveredAt: number }
+const _savedRelations = new Map();     // name -> { savedAt: number }
+const _failedRelations = new Set();    // relation names whose last save failed
+let _persistenceUnavailable = false;
+const _statusSubscribers = new Set();
+
+function notifyOfflineStatus(detail) {
+  _statusSubscribers.forEach((fn) => {
+    try { fn(detail); } catch (e) { /* ignore */ }
+  });
+}
+
+export function subscribeOfflineStatus(fn) {
+  if (typeof fn !== 'function') return () => {};
+  _statusSubscribers.add(fn);
+  return () => _statusSubscribers.delete(fn);
+}
+
 export function isOfflineStoreAvailable() {
   try {
     return typeof indexedDB !== 'undefined' && indexedDB !== null;
@@ -34,9 +53,40 @@ export function isOfflineStoreAvailable() {
   }
 }
 
+export function getRelationOfflineStatus(name) {
+  const idbAvailable = isOfflineStoreAvailable();
+  const unavailable = !idbAvailable || _persistenceUnavailable;
+  const recoveredEntry = name ? _recoveredRelations.get(name) : null;
+  const savedEntry = name ? _savedRelations.get(name) : null;
+  const failed = unavailable || Boolean(name && _failedRelations.has(name));
+  const savedAt = savedEntry
+    ? savedEntry.savedAt
+    : (recoveredEntry ? recoveredEntry.savedAt : null);
+  return {
+    name: name || null,
+    available: !unavailable,
+    recoveredFromLocal: Boolean(recoveredEntry),
+    recoveredSavedAt: recoveredEntry ? recoveredEntry.savedAt : null,
+    savedAt: Number.isFinite(savedAt) ? savedAt : null,
+    persistenceFailed: failed,
+    sessionOnly: failed,
+  };
+}
+
+export function getOfflineStoreSummary() {
+  const idbAvailable = isOfflineStoreAvailable();
+  const unavailable = !idbAvailable || _persistenceUnavailable;
+  return {
+    available: !unavailable,
+    persistenceUnavailable: unavailable,
+    recoveredNames: Array.from(_recoveredRelations.keys()),
+    failedNames: Array.from(_failedRelations),
+  };
+}
+
 function openDb() {
   if (_dbPromise) return _dbPromise;
-  _dbPromise = new Promise((resolve, reject) => {
+  const p = new Promise((resolve, reject) => {
     if (!isOfflineStoreAvailable()) {
       reject(new Error('indexeddb-unavailable'));
       return;
@@ -57,6 +107,10 @@ function openDb() {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
     req.onblocked = () => reject(new Error('indexeddb-blocked'));
+  });
+  _dbPromise = p.catch((err) => {
+    if (_dbPromise === p) _dbPromise = null;
+    throw err;
   });
   return _dbPromise;
 }
@@ -94,11 +148,28 @@ function isValidRelation(data) {
 /** Persist a single relation immediately. Fails soft. */
 export function saveRelation(name, data) {
   if (!name || !isValidRelation(data)) return Promise.resolve(false);
+  if (!isOfflineStoreAvailable()) {
+    _persistenceUnavailable = true;
+    _failedRelations.add(name);
+    notifyOfflineStatus({ type: 'save-failed', name, reason: 'unavailable' });
+    return Promise.resolve(false);
+  }
+  const savedAt = Date.now();
   return runRequest(STORE_RELATIONS, 'readwrite', (store) =>
-    store.put({ name, data, savedAt: Date.now() })
+    store.put({ name, data, savedAt })
   )
-    .then(() => true)
-    .catch(() => false);
+    .then(() => {
+      _persistenceUnavailable = false;
+      _failedRelations.delete(name);
+      _savedRelations.set(name, { savedAt });
+      notifyOfflineStatus({ type: 'saved', name, savedAt });
+      return true;
+    })
+    .catch(() => {
+      _failedRelations.add(name);
+      notifyOfflineStatus({ type: 'save-failed', name, reason: 'error' });
+      return false;
+    });
 }
 
 const _saveTimers = new Map();
@@ -107,7 +178,13 @@ const _saveTimers = new Map();
  * updateJsonOutput flushes) into a single write ~600ms after the last change.
  */
 export function scheduleSaveRelation(name, data) {
-  if (!name || !isValidRelation(data) || !isOfflineStoreAvailable()) return;
+  if (!name || !isValidRelation(data)) return;
+  if (!isOfflineStoreAvailable()) {
+    _persistenceUnavailable = true;
+    _failedRelations.add(name);
+    notifyOfflineStatus({ type: 'save-failed', name, reason: 'unavailable' });
+    return;
+  }
   if (_saveTimers.has(name)) clearTimeout(_saveTimers.get(name));
   const timer = setTimeout(() => {
     _saveTimers.delete(name);
@@ -119,6 +196,13 @@ export function scheduleSaveRelation(name, data) {
 /** Persist many relations in one transaction (used by "download all"). */
 export function saveManyRelations(entries) {
   if (!Array.isArray(entries) || entries.length === 0) return Promise.resolve(0);
+  if (!isOfflineStoreAvailable()) {
+    _persistenceUnavailable = true;
+    notifyOfflineStatus({ type: 'save-many-failed', reason: 'unavailable' });
+    return Promise.resolve(0);
+  }
+  const savedAt = Date.now();
+  const savedNames = [];
   return openDb()
     .then(
       (db) =>
@@ -128,7 +212,8 @@ export function saveManyRelations(entries) {
           const store = tx.objectStore(STORE_RELATIONS);
           entries.forEach((e) => {
             if (e && e.name && isValidRelation(e.data)) {
-              store.put({ name: e.name, data: e.data, savedAt: Date.now() });
+              store.put({ name: e.name, data: e.data, savedAt });
+              savedNames.push(e.name);
               count += 1;
             }
           });
@@ -137,7 +222,21 @@ export function saveManyRelations(entries) {
           tx.onabort = () => reject(tx.error);
         })
     )
-    .catch(() => 0);
+    .then((count) => {
+      _persistenceUnavailable = false;
+      savedNames.forEach((name) => {
+        _failedRelations.delete(name);
+        _savedRelations.set(name, { savedAt });
+      });
+      notifyOfflineStatus({ type: 'saved-many', count, savedAt });
+      return count;
+    })
+    .catch(() => {
+      if (savedNames.length === 0) _persistenceUnavailable = true;
+      savedNames.forEach((name) => _failedRelations.add(name));
+      notifyOfflineStatus({ type: 'save-many-failed', reason: 'error' });
+      return 0;
+    });
 }
 
 /** Read all saved relations: [{ name, data, savedAt }]. Fails soft to []. */
@@ -157,7 +256,13 @@ export function getSavedCount() {
 /** Delete all offline data. Fails soft. */
 export function clearOfflineData() {
   return runRequest(STORE_RELATIONS, 'readwrite', (store) => store.clear())
-    .then(() => true)
+    .then(() => {
+      _recoveredRelations.clear();
+      _savedRelations.clear();
+      _failedRelations.clear();
+      notifyOfflineStatus({ type: 'cleared' });
+      return true;
+    })
     .catch(() => false);
 }
 
@@ -167,18 +272,50 @@ export function clearOfflineData() {
  */
 export function hydrateEntities(registry) {
   if (!registry || typeof registry !== 'object') return Promise.resolve(0);
-  return loadAllRelations()
+  if (!isOfflineStoreAvailable()) {
+    _persistenceUnavailable = true;
+    notifyOfflineStatus({ type: 'hydrate-failed', reason: 'unavailable' });
+    return Promise.resolve(0);
+  }
+  return runRequest(STORE_RELATIONS, 'readonly', (store) => store.getAll())
     .then((rows) => {
+      _persistenceUnavailable = false;
       let applied = 0;
-      rows.forEach((row) => {
+      const recoveredAt = Date.now();
+      (rows || []).forEach((row) => {
         if (row && row.name && isValidRelation(row.data)) {
           registry[row.name] = row.data;
+          const savedAt = Number.isFinite(row.savedAt) ? row.savedAt : null;
+          _recoveredRelations.set(row.name, { savedAt, recoveredAt });
+          if (savedAt !== null) {
+            _savedRelations.set(row.name, { savedAt });
+          }
+          _failedRelations.delete(row.name);
           applied += 1;
         }
       });
+      notifyOfflineStatus({ type: 'hydrated', applied });
       return applied;
     })
-    .catch(() => 0);
+    .catch(() => {
+      _persistenceUnavailable = true;
+      notifyOfflineStatus({ type: 'hydrate-failed', reason: 'error' });
+      return 0;
+    });
+}
+
+/**
+ * Test-only reset for in-memory offline-store state and timers.
+ */
+export function _resetOfflineStoreForTests() {
+  _dbPromise = null;
+  _saveTimers.forEach((timer) => clearTimeout(timer));
+  _saveTimers.clear();
+  _recoveredRelations.clear();
+  _savedRelations.clear();
+  _failedRelations.clear();
+  _persistenceUnavailable = false;
+  _statusSubscribers.clear();
 }
 
 /**
