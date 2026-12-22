@@ -1,5 +1,6 @@
 import { resolveKindType } from '../core/kind-registry.js';
 import { getActiveKind } from '../core/column-introspection.js';
+import { translateKind } from '../core/attribute-display.js';
 import { escapeHtml } from '../core/utils.js';
 
 /**
@@ -171,15 +172,13 @@ export function buildMultiKindSelectorHtml(att, colIdx) {
   if (!isMultiKind(att)) return '';
   const kinds = att.attribute_kind;
   const activeKind = getActiveKind(att);
-  const kindLabel = resolveKindType(activeKind);
-  const translatedLabel = window.t ? window.t('relation.kind.' + activeKind) || kindLabel : kindLabel;
+  const translatedLabel = translateKind(activeKind);
   let html = '<div class="multikind-selector-bar" data-col="' + colIdx + '" data-testid="multikind-bar-' + colIdx + '">';
   html += '<span class="multikind-active-label">' + escapeHtml(translatedLabel) + '</span>';
   html += '<button class="multikind-dropdown-btn" data-testid="multikind-dropdown-' + colIdx + '" title="Switch kind">&#9660;</button>';
   html += '<div class="multikind-dropdown-menu" style="display:none;">';
   kinds.forEach(function(k) {
-    const kLabel = resolveKindType(k);
-    const kTranslated = window.t ? window.t('relation.kind.' + k) || kLabel : kLabel;
+    const kTranslated = translateKind(k);
     const isActive = k === activeKind ? ' active' : '';
     html += '<div class="multikind-option' + isActive + '" data-kind="' + escapeHtml(k) + '" data-testid="multikind-opt-' + k + '">' + escapeHtml(kTranslated) + '</div>';
   });
@@ -239,7 +238,7 @@ export function initMultiKindSelectors(container, st, row, deps) {
               initRelationFieldsInContainer(inputArea, st, row, 'edit');
             }
           }
-          bar.querySelector('.multikind-active-label').textContent = window.t ? window.t('relation.kind.' + newKind) || newKind : newKind;
+          bar.querySelector('.multikind-active-label').textContent = translateKind(newKind);
           bar.querySelectorAll('.multikind-option').forEach(function(o) { o.classList.toggle('active', o.dataset.kind === newKind); });
         });
       });

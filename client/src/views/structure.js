@@ -4,7 +4,7 @@ import { removalPlan } from '../core/column-removal.js';
 import { ownedElement } from './view-scope.js';
 import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
 import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
-import { getI18nText } from '../core/attribute-display.js';
+import { getI18nText, translateKind as defaultTranslateKind } from '../core/attribute-display.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { calculatedInfo, columnImpact } from '../core/column-impact.js';
 import { state } from '../core/state.js';
@@ -74,7 +74,7 @@ function isAttObject(colValue) { return _deps.isAttObject(colValue); }
 /** @param {Object} st - State object. @param {number} colIdx - Column index. @returns {string} The user-facing display name for the column. */
 function getAttDisplayName(st, colIdx) { return _deps.getAttDisplayName(st, colIdx); }
 /** @param {string} kind - Kind identifier. @returns {string} The kind name translated to the current UI language. */
-function translateKind(kind) { return _deps.translateKind(kind); }
+function translateKind(kind) { return _deps.translateKind ? _deps.translateKind(kind) : defaultTranslateKind(kind); }
 /** @param {Object} columns - The relation's columns definition object. @returns {{names: string[], types: string[], atts: Object[]}} Resolved column metadata arrays. */
 function resolveAttColumns(columns) { return _deps.resolveAttColumns(columns); }
 /** @param {Object} st - State object. Rebuilds internal column dependency graph (lookups, expressions, etc.). */

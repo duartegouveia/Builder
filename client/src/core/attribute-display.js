@@ -17,9 +17,10 @@
 
 import { getAtt } from './column-introspection.js';
 import { NAMED_COLORS_RELATION } from './constants.js';
+import { resolveKindType } from './kind-registry.js';
 
 /** Translation shim resolving against the global i18n table. */
-function t(k) { return (window.t || function (x) { return x; })(k); }
+function t(k) { return (typeof window !== 'undefined' && window.t ? window.t : function (x) { return x; })(k); }
 
 /**
  * Gets the internationalized title for a column, trying localized att.name, then att.title,
@@ -127,27 +128,52 @@ export function getI18nText(value, lang) {
 }
 
 /**
+ * Looks up a translation for a single kind token, treating empty strings or
+ * raw-key echoes (`'relation.kind.' + token`) as missing translations.
+ * @param {string} token - Kind identifier token
+ * @returns {string|null} Translated label or null if missing
+ */
+function lookupKindTranslation(token) {
+  if (!token) return null;
+  var translated = t('relation.kind.' + token);
+  if (typeof translated === 'string' && translated.trim() !== '' && translated !== 'relation.kind.' + token) {
+    return translated;
+  }
+  return null;
+}
+
+/**
  * Translates a column kind into a human-readable label using the i18n system.
- * Handles 'lookup:target' compound kinds by translating both parts.
- * @param {string} kind - The kind string (e.g., 'string', 'lookup:product')
- * @returns {string} Translated label or the original kind if no translation found
+ * Handles 'lookup:target' and 'derived:target' compound kinds recursively.
+ * Fallback order: direct translation -> normalized kind (`resolveKindType`)
+ * translation -> raw technical kind name without any `relation.kind.` prefix.
+ * Direct lookup runs before normalization so distinct labels (e.g. `media` vs `file`)
+ * are preserved.
+ * @param {string} kind - The kind string (e.g., 'string', 'text', 'lookup:text')
+ * @returns {string} Translated label or the technical kind name if no translation found
  */
 export function translateKind(kind) {
   if (!kind) return '';
-  var baseKind = kind;
   if (kind.indexOf('lookup:') === 0) {
     var lookupTarget = kind.substring(7);
-    var translatedTarget = t('relation.kind.' + lookupTarget) || lookupTarget;
-    var translatedLookup = t('relation.kind.lookup') || 'Lookup';
+    var translatedLookup = lookupKindTranslation('lookup') || 'Lookup';
+    var translatedTarget = lookupTarget ? translateKind(lookupTarget) : '';
     return translatedLookup + ':' + translatedTarget;
   }
   if (kind.indexOf('derived:') === 0) {
     var derivedTarget = kind.substring(8);
-    var translatedDerivedTarget = t('relation.kind.' + derivedTarget) || derivedTarget;
-    var translatedDerived = t('relation.kind.derived') || 'Derived';
+    var translatedDerived = lookupKindTranslation('derived') || 'Derived';
+    var translatedDerivedTarget = derivedTarget ? translateKind(derivedTarget) : '';
     return translatedDerived + ':' + translatedDerivedTarget;
   }
-  return t('relation.kind.' + baseKind) || kind;
+  var direct = lookupKindTranslation(kind);
+  if (direct) return direct;
+  var normalized = resolveKindType(kind);
+  if (normalized && normalized !== kind) {
+    var normalizedLabel = lookupKindTranslation(normalized);
+    if (normalizedLabel) return normalizedLabel;
+  }
+  return kind;
 }
 
 /**
