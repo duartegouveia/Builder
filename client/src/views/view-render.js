@@ -24,7 +24,7 @@ import { closeAllMenus } from '../ui/column-menu.js';
 import { showKeyboardHelpTooltip, hideKeyboardHelpTooltip } from '../ui/keyboard-help-tooltip.js';
 import { renderCardsView } from './cards.js';
 import { renderTable } from './table.js';
-import { renderSpreadsheet } from './spreadsheet.js';
+import { renderSpreadsheet, unmountSpreadsheet } from './spreadsheet.js';
 import { initPivotConfig } from './pivot.js';
 import { initCorrelationConfig } from './correlation.js';
 import { initMatrixView, initMultivariateView } from './matrix.js';
@@ -310,6 +310,9 @@ export function getEffectiveAlwaysVisibleOptions(relOptions) {
  * @param {string} viewName - View key (e.g., 'table', 'cards', 'pivot')
  */
 export function switchView(viewName) {
+  if (viewName !== 'spreadsheet') {
+    unmountSpreadsheet(state);
+  }
   setCurrentView(state, viewName);
   
   // Update tab states (scoped to main panel, skipping nested relations)

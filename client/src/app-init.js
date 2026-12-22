@@ -343,7 +343,7 @@ export function init() {
         liveData.ai_history.items = [];
       }
     }
-    textarea.value = JSON.stringify(liveData, null, 2);
+    if (textarea) textarea.value = JSON.stringify(liveData, null, 2);
     if (liveData && liveData.pot === 'relation') {
       if (!createMainRelationInstance(liveData)) return;
       // createSecondRelationInstance(liveData);

@@ -30,6 +30,7 @@ import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, g
 import { renderTable } from './table.js';
 import { columnNumberToLetter, cellToA1, cellToLC, getCellValue, pageRowOffset } from '../core/spreadsheet-engine.js';
 import { getRowId, logOperation } from '../core/utils.js';
+import { getAssociationForeignKey } from '../core/associations.js';
 
 /** @type {Object} Injected dependency container populated by setSpreadsheetDeps. */
 let _deps = {};
@@ -65,6 +66,23 @@ function t(key, fallback) {
   return fallback != null ? fallback : key;
 }
 
+/** @private Formatted i18n helper with placeholder fallback. */
+function tf(key, params, fallback) {
+  const fn = (typeof window !== 'undefined' && window.tf) ? window.tf : null;
+  const v = fn ? fn(key, params) : null;
+  if (v && v !== key) return v;
+  let out = fallback != null ? fallback : key;
+  if (params && typeof params === 'object') {
+    for (const [k, val] of Object.entries(params)) {
+      out = out.replace(new RegExp('\\{' + k + '\\}', 'g'), String(val ?? ''));
+    }
+  }
+  return out;
+}
+
+const DIALOG_SELECTOR = '[role="dialog"],.modal,.modal-overlay,.selection-dialog,.confirm-dialog-overlay,.generic-dialog-overlay';
+const EDITABLE_SELECTOR = 'input,textarea,select,[contenteditable="true"],[contenteditable=""],.ss-inline-editor';
+
 /** @private Scalar column types that support quick inline editing in the grid. */
 const INLINE_EDITABLE_TYPES = new Set([
   'string', 'text', 'number', 'int', 'integer', 'float', 'decimal', 'currency',
@@ -76,10 +94,40 @@ const INLINE_EDITABLE_TYPES = new Set([
 
 /** @private Resolves the spreadsheet root + scope element for a relation state. */
 function getScope(st) {
-  const root = st.container
-    ? st.container.querySelector('.view-spreadsheet')
-    : document.querySelector('.view-spreadsheet');
-  return root || null;
+  if (st.container) {
+    const ownerRel = st.container.closest ? st.container.closest('.relation-container') : null;
+    const candidates = Array.from(st.container.querySelectorAll('.view-spreadsheet'));
+    const owned = candidates.find((el) => {
+      const rel = el.closest ? el.closest('.relation-container') : null;
+      return !ownerRel || !rel || rel === ownerRel;
+    });
+    return owned || candidates[0] || null;
+  }
+  return typeof document !== 'undefined' ? (document.querySelector('.view-spreadsheet') || null) : null;
+}
+
+/** @private Resolves the focusable grid container inside the spreadsheet root. */
+function getGridContainer(root) {
+  return root ? root.querySelector('.spreadsheet-table-container') : null;
+}
+
+/**
+ * Unmounts spreadsheet-level listeners (clipboard, keyboard, drag) for a relation
+ * state. Called when leaving the Spreadsheet view or when the grid DOM is replaced.
+ * @param {Object} [st=state] - Relation state.
+ */
+export function unmountSpreadsheet(st = state) {
+  if (!st || !st._ssMount) return;
+  const mount = st._ssMount;
+  st._ssMount = null;
+  st._ssClipboardWired = false;
+  st._ssKbdWired = false;
+  if (mount.dragCleanup) {
+    try { mount.dragCleanup(); } catch (_) {}
+  }
+  if (mount.cleanup) {
+    try { mount.cleanup(); } catch (_) {}
+  }
 }
 
 /**
@@ -91,6 +139,13 @@ function getScope(st) {
 export function renderSpreadsheet(st = state) {
   const root = getScope(st);
   if (!root) return;
+
+  const gridContainer = getGridContainer(root);
+  const prevActiveEl = typeof document !== 'undefined' ? document.activeElement : null;
+  const shouldRestoreFocus = !prevActiveEl ||
+    prevActiveEl === document.body ||
+    prevActiveEl === document.documentElement ||
+    (gridContainer && gridContainer.contains(prevActiveEl));
 
   st._ssNotation = st._ssNotation || 'a1';
   if (!st._ssSel) st._ssSel = null;
@@ -104,11 +159,14 @@ export function renderSpreadsheet(st = state) {
     st._gridRenderOpts = prevOpts || null;
   }
 
+  if (gridContainer && !gridContainer.hasAttribute('tabindex')) {
+    gridContainer.tabIndex = 0;
+  }
+
   decorateGrid(st, root);
   renderToolbar(st, root, true);
-  reconcileSelectionAfterRender(st, root);
-  wireClipboard(st);
-  wireKeyboardNav(st);
+  reconcileSelectionAfterRender(st, root, shouldRestoreFocus);
+  mountSpreadsheetListeners(st, root);
 }
 
 /** @private Session-only identity for rows without a persistent ID. */
@@ -174,7 +232,7 @@ function identityForCell(st, td) {
  * Current row/column coordinates are recalculated from the newly rendered page;
  * missing active targets clear the selection and formula bar.
  */
-function reconcileSelectionAfterRender(st, root) {
+function reconcileSelectionAfterRender(st, root, shouldRestoreFocus = true) {
   const act = st._ssActive;
   if (!act) {
     st._ssSel = null;
@@ -253,7 +311,9 @@ function reconcileSelectionAfterRender(st, root) {
 
   applySelectionStyles(st, root);
   refreshFormulaBar(st, root);
-  activeCell.focus({ preventScroll: true });
+  if (shouldRestoreFocus) {
+    activeCell.focus({ preventScroll: true });
+  }
 }
 
 /**
@@ -347,11 +407,21 @@ function wireGridInteractions(st, table) {
   if (!tbody) return;
 
   let dragging = false;
+  let activeDragCleanup = null;
+  const stopDrag = () => {
+    dragging = false;
+    if (activeDragCleanup) {
+      activeDragCleanup();
+      activeDragCleanup = null;
+      if (st._ssMount) st._ssMount.dragCleanup = null;
+    }
+  };
 
   tbody.addEventListener('mousedown', (e) => {
     if (e.target.closest('.ss-inline-editor')) return;
     const td = e.target.closest('td.ss-cell');
     if (!td) return;
+    clearPasteErrorStyles(getScope(st));
     const r = parseInt(td.dataset.ssRow, 10);
     const c = parseInt(td.dataset.ssCol, 10);
     if (e.shiftKey && st._ssSel) {
@@ -364,6 +434,12 @@ function wireGridInteractions(st, table) {
     td.focus({ preventScroll: true });
     captureSelectionIdentity(st);
     dragging = true;
+    if (typeof document !== 'undefined' && !activeDragCleanup) {
+      const onDocMouseUp = () => stopDrag();
+      document.addEventListener('mouseup', onDocMouseUp);
+      activeDragCleanup = () => document.removeEventListener('mouseup', onDocMouseUp);
+      if (st._ssMount) st._ssMount.dragCleanup = activeDragCleanup;
+    }
     applySelectionStyles(st, getScope(st));
     refreshFormulaBar(st, getScope(st));
   });
@@ -378,9 +454,7 @@ function wireGridInteractions(st, table) {
     applySelectionStyles(st, getScope(st));
   });
 
-  const stopDrag = () => { dragging = false; };
   tbody.addEventListener('mouseup', stopDrag);
-  if (typeof document !== 'undefined') document.addEventListener('mouseup', stopDrag);
 
   tbody.addEventListener('dblclick', (e) => {
     if (e.target.closest('.ss-inline-editor')) return;
@@ -767,6 +841,8 @@ function selectColumn(st, c, extend) {
   captureSelectionIdentity(st);
   applySelectionStyles(st, getScope(st));
   refreshFormulaBar(st, getScope(st));
+  const td = cellNodeAt(st, rowMin, c);
+  if (td) td.focus({ preventScroll: true });
 }
 
 /** @private Selects an entire row (all columns). Shift extends the row span. */
@@ -784,6 +860,8 @@ function selectRow(st, R, extend) {
   captureSelectionIdentity(st);
   applySelectionStyles(st, getScope(st));
   refreshFormulaBar(st, getScope(st));
+  const td = cellNodeAt(st, R, 1);
+  if (td) td.focus({ preventScroll: true });
 }
 
 /** @private Shows the cell-format controls only when a cell/range is selected. */
@@ -1140,31 +1218,110 @@ function getCellOutput(st, rowIdx, colIdx) {
   }
   const row = st.relation.items[rowIdx];
   const v = row ? row[colIdx] : null;
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+  if (st.columnTypes && st.columnTypes[colIdx] === 'relation' && _deps.isAssociationAtt && _deps.isAssociationAtt(att)) {
+    if (v && Array.isArray(v.items) && v.items.length === 1) {
+      const fk = getAssociationForeignKey(v.items[0], v);
+      return fk != null ? String(fk) : '';
+    }
+    return '';
+  }
   return formatScalarValue(v);
 }
 
+/** @private Clears any previous paste-error visual markers from the grid. */
+function clearPasteErrorStyles(root) {
+  if (!root) return;
+  root.querySelectorAll('td.ss-paste-error').forEach((td) => {
+    td.classList.remove('ss-paste-error');
+    delete td.dataset.pasteError;
+  });
+}
+
+/** @private True when an element is or lives inside a native/inline editable control. */
+function isEditableElement(node) {
+  if (!node || node.nodeType !== 1) return false;
+  if (node.isContentEditable) return true;
+  const tag = node.tagName ? node.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+  return !!node.closest(EDITABLE_SELECTOR);
+}
+
+/** @private True when a DOM node belongs to THIS spreadsheet instance's grid (not a nested relation). */
+function isNodeOwnedByGrid(st, root, gridContainer, node) {
+  if (!node || !gridContainer || !root) return false;
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  if (!el || !gridContainer.contains(el)) return false;
+  if (el.closest('.view-spreadsheet') !== root) return false;
+  if (el.closest('.spreadsheet-table-container') !== gridContainer) return false;
+  const ownerRel = st.container && st.container.closest ? st.container.closest('.relation-container') : null;
+  const targetRel = el.closest('.relation-container');
+  if (targetRel && ownerRel && targetRel !== ownerRel) return false;
+  if (targetRel && !ownerRel && gridContainer.contains(targetRel)) return false;
+  return true;
+}
+
+/** @private True when an open modal/dialog overlays the page. */
+function isOpenModalDialog() {
+  if (typeof document === 'undefined') return false;
+  return !!document.querySelector(DIALOG_SELECTOR);
+}
+
 /**
- * @private Wires document-level keyboard navigation once per relation state. Arrow
- * keys move the active cell; Shift+arrows extend the selection. Handlers only act
- * when the spreadsheet view is active for THIS relation and focus isn't in a field.
+ * @private Strict ownership & focus guard for clipboard and keyboard events on
+ * the spreadsheet grid. Ensures editable fields, formula bar, quick search,
+ * dialogs, and nested relations keep native copy/paste and key handling.
  */
-function wireKeyboardNav(st) {
-  if (st._ssKbdWired || typeof document === 'undefined') return;
-  st._ssKbdWired = true;
+function isOwnedGridEvent(st, root, gridContainer, e) {
+  if (!e || e.defaultPrevented) return false;
+  if (getCurrentView(st) !== 'spreadsheet') return false;
+  if (!root || !root.isConnected || !gridContainer || !gridContainer.isConnected) {
+    unmountSpreadsheet(st);
+    return false;
+  }
+  if (isOpenModalDialog()) return false;
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  if (!isNodeOwnedByGrid(st, root, gridContainer, activeEl)) return false;
+  if (isEditableElement(activeEl)) return false;
+  const target = e.target;
+  if (!isNodeOwnedByGrid(st, root, gridContainer, target)) return false;
+  if (isEditableElement(target)) return false;
+  return true;
+}
+
+/**
+ * @private Mounts grid-scoped keyboard and clipboard listeners once per grid
+ * container mount. Repeated renders reuse the same mount; switching away or
+ * replacing the container cleans up the previous mount.
+ */
+function mountSpreadsheetListeners(st, root) {
+  if (typeof document === 'undefined') return;
+  const gridContainer = getGridContainer(root);
+  if (!gridContainer) return;
+
+  if (st._ssMount && st._ssMount.gridContainer === gridContainer && st._ssMount.root === root) {
+    return;
+  }
+  if (st._ssMount) {
+    unmountSpreadsheet(st);
+  }
 
   const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
-  document.addEventListener('keydown', (e) => {
-    const scope = getScope(st);
-    if (getCurrentView(st) !== 'spreadsheet' || !scope || !scope.isConnected) return;
+  const onKeyDown = (e) => {
+    if (!isOwnedGridEvent(st, root, gridContainer, e)) return;
+    if (e.isComposing || e.keyCode === 229) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key && e.key.toLowerCase() === 'z') {
+      if (undoLastSpreadsheetPaste(st)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
     if (!st._ssActive) return;
-    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
-    if (document.querySelector('[role="dialog"],.modal,.modal-overlay,.selection-dialog')) return;
     const target = e.target;
-    if (target && target !== document.body && target !== document.documentElement && !scope.contains(target)) return;
-    if (target?.closest?.('.ss-inline-editor,[role="dialog"],.modal,.modal-overlay,.selection-dialog,[contenteditable="true"]')) return;
     const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
+    if (tag === 'button') return;
     const cell = target?.closest?.('td.ss-cell') || cellNodeAt(st, st._ssActive.r, st._ssActive.c);
     if (cell && e.key === 'Tab') {
       e.preventDefault();
@@ -1203,40 +1360,48 @@ function wireKeyboardNav(st) {
     captureSelectionIdentity(st);
     applySelectionStyles(st, getScope(st));
     refreshFormulaBar(st, getScope(st));
-  });
-}
-
-/**
- * @private Wires document-level copy/paste once per relation state. Handlers only
- * act when the spreadsheet view is active for THIS relation.
- */
-function wireClipboard(st) {
-  if (st._ssClipboardWired || typeof document === 'undefined') return;
-  st._ssClipboardWired = true;
-
-  const isActive = () => {
-    const scope = getScope(st);
-    return getCurrentView(st) === 'spreadsheet' && scope && scope.isConnected && st._ssSel;
+    const nextTd = cellNodeAt(st, nr, nc);
+    if (nextTd) nextTd.focus({ preventScroll: true });
   };
 
-  document.addEventListener('copy', (e) => {
-    if (!isActive()) return;
+  const onCopy = (e) => {
+    if (!isOwnedGridEvent(st, root, gridContainer, e)) return;
+    if (!st._ssSel) return;
     const text = buildSelectionTSV(st);
     if (text == null) return;
     e.preventDefault();
+    e.stopPropagation();
     if (e.clipboardData) e.clipboardData.setData('text/plain', text);
-  });
+  };
 
-  document.addEventListener('paste', (e) => {
-    const scope = getScope(st);
-    if (getCurrentView(st) !== 'spreadsheet' || !scope || !scope.isConnected || !st._ssActive) return;
+  const onPaste = (e) => {
+    if (!isOwnedGridEvent(st, root, gridContainer, e)) return;
+    if (!st._ssActive) return;
     const cd = e.clipboardData;
     if (!cd) return;
     const text = cd.getData('text/plain');
     if (text == null || text === '') return;
     e.preventDefault();
+    e.stopPropagation();
     pasteAtActive(st, text);
-  });
+  };
+
+  gridContainer.addEventListener('keydown', onKeyDown);
+  gridContainer.addEventListener('copy', onCopy);
+  gridContainer.addEventListener('paste', onPaste);
+
+  st._ssClipboardWired = true;
+  st._ssKbdWired = true;
+  st._ssMount = {
+    root,
+    gridContainer,
+    dragCleanup: null,
+    cleanup: () => {
+      gridContainer.removeEventListener('keydown', onKeyDown);
+      gridContainer.removeEventListener('copy', onCopy);
+      gridContainer.removeEventListener('paste', onPaste);
+    }
+  };
 }
 
 /**
@@ -1247,6 +1412,11 @@ function cellNodeAt(st, R, C) {
   const root = getScope(st);
   if (!root) return null;
   return root.querySelector(`td.ss-cell[data-ss-row="${R}"][data-ss-col="${C}"]`);
+}
+
+/** @private Formats a spreadsheet (R, C) coordinate in the active notation (A1 or L#C#). */
+function formatCoord(st, R, C) {
+  return st._ssNotation === 'lc' ? cellToLC(R, C) : cellToA1(R, C);
 }
 
 /** @private Builds a TSV string of the current selection (for copy). */
@@ -1270,30 +1440,320 @@ function buildSelectionTSV(st) {
   return lines.join('\n');
 }
 
-/** @private Pastes TSV/Excel clipboard text starting at the active cell. */
+/** @private Reuses Task #820's typed value converter for a pasted cell. */
+function parsePasteCellValue(st, colIdx, raw) {
+  if (typeof _deps.parseSpreadsheetCellValue === 'function') {
+    return _deps.parseSpreadsheetCellValue(st, colIdx, raw, {
+      getAllEntities: _deps.getAllEntities
+    });
+  }
+  if (typeof _deps.createSpreadsheetCellEditor === 'function') {
+    const draft = st.relation.items[0] ? st.relation.items[0].slice() : [];
+    const editor = _deps.createSpreadsheetCellEditor(st, 0, colIdx, draft);
+    if (editor && editor.element) {
+      const ctrl = editor.element.querySelector('input,select,textarea');
+      if (ctrl) {
+        if (ctrl.type === 'checkbox') ctrl.checked = String(raw).trim().toLowerCase() === 'true';
+        else ctrl.value = String(raw ?? '');
+      }
+      return editor.read();
+    }
+  }
+  return { value: String(raw ?? '') };
+}
+
+/**
+ * Undoes the most recent spreadsheet paste transaction on `st`, restoring all
+ * original values and audit fields as a single atomic operation.
+ * @param {Object} [st=state] - Relation state.
+ * @returns {boolean} True if an undo entry was reverted.
+ */
+export function undoLastSpreadsheetPaste(st = state) {
+  if (!st || !Array.isArray(st._ssUndoStack) || st._ssUndoStack.length === 0) return false;
+  while (st._ssUndoStack.length > 0) {
+    const entry = st._ssUndoStack.pop();
+    if (entry && !entry.undone) {
+      return entry.undo();
+    }
+  }
+  return false;
+}
+
+/**
+ * @private Pastes TSV/Excel clipboard text starting at the active cell as a
+ * typed, all-or-nothing, undoable transaction.
+ * @returns {boolean} True if the block was valid and applied, false if rejected.
+ */
 function pasteAtActive(st, text) {
   const act = st._ssActive;
-  if (!act) return;
-  const grid = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map((line) => line.split('\t'));
-  if (grid.length && grid[grid.length - 1].length === 1 && grid[grid.length - 1][0] === '') grid.pop();
-  let skipped = false;
-  let wrote = false;
-  grid.forEach((cols, dr) => {
-    cols.forEach((val, dc) => {
-      const node = cellNodeAt(st, act.r + dr, act.c + dc);
-      if (!node) return;
-      const rowIdx = parseInt(node.closest('tr').dataset.rowIdx, 10);
-      const colIdx = parseInt(node.dataset.col, 10);
-      if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) { skipped = true; return; }
-      if (setCellValue(st, rowIdx, colIdx, val)) wrote = true;
-    });
-  });
-  if (wrote && _deps.clearDerivedCache) _deps.clearDerivedCache(st);
-  if (wrote) renderSpreadsheet(st);
-  if (_deps.showToast) {
-    if (skipped) _deps.showToast(t('relation.spreadsheet.paste_readonly_skipped', 'Some computed cells were skipped while pasting'), 'warning');
-    else if (wrote) _deps.showToast(t('relation.spreadsheet.pasted', 'Pasted'), 'info');
+  const root = getScope(st);
+  if (!act || !root) return false;
+
+  const normalized = String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const grid = normalized.split('\n').map((line) => line.split('\t'));
+  if (grid.length > 1 && grid[grid.length - 1].length === 1 && grid[grid.length - 1][0] === '') {
+    grid.pop();
   }
+  if (!grid.length) return false;
+
+  clearPasteErrorStyles(root);
+
+  const table = root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  const visibleColKeys = new Set();
+  if (table) {
+    table.querySelectorAll('thead .relation-th-sortable').forEach((th) => {
+      if (!th.classList.contains('hidden')) {
+        const colIdx = parseInt(th.dataset.col, 10);
+        if (!isNaN(colIdx) && st.columnNames[colIdx]) visibleColKeys.add(st.columnNames[colIdx]);
+      }
+    });
+  }
+
+  const failures = [];
+  const plannedCells = [];
+
+  for (let dr = 0; dr < grid.length; dr++) {
+    const cols = grid[dr];
+    for (let dc = 0; dc < cols.length; dc++) {
+      const R = act.r + dr;
+      const C = act.c + dc;
+      const coord = formatCoord(st, R, C);
+      const rawVal = cols[dc];
+      const node = cellNodeAt(st, R, C);
+
+      if (!node || node.classList.contains('hidden')) {
+        failures.push({ coord, node: null, reason: t('relation.spreadsheet.paste_out_of_bounds', 'Out of grid bounds') });
+        continue;
+      }
+
+      const identity = identityForCell(st, node);
+      if (!identity || !identity.rowKey || !identity.colKey || (visibleColKeys.size > 0 && !visibleColKeys.has(identity.colKey))) {
+        failures.push({ coord, node, reason: t('relation.spreadsheet.paste_out_of_bounds', 'Out of grid bounds') });
+        continue;
+      }
+
+      const target = resolveIdentityTarget(st, identity.rowKey, identity.colKey);
+      if (!target) {
+        failures.push({ coord, node, reason: t('relation.spreadsheet.edit_target_missing', 'The edited record is no longer available') });
+        continue;
+      }
+
+      const roReason = cellReadOnlyReason(st, target.colIdx);
+      if (roReason) {
+        failures.push({ coord, node, reason: roReason });
+        continue;
+      }
+
+      if (!isCellInlineEditable(st, target.colIdx)) {
+        failures.push({ coord, node, reason: t('relation.spreadsheet.paste_unsupported', 'This column does not support pasting') });
+        continue;
+      }
+
+      const parsed = parsePasteCellValue(st, target.colIdx, rawVal);
+      if (!parsed || parsed.error) {
+        failures.push({
+          coord,
+          node,
+          reason: (parsed && parsed.error) || t('relation.spreadsheet.invalid_value', 'Invalid value')
+        });
+        continue;
+      }
+
+      plannedCells.push({
+        coord,
+        node,
+        rowKey: identity.rowKey,
+        colKey: identity.colKey,
+        rowIdx: target.rowIdx,
+        colIdx: target.colIdx,
+        value: parsed.value
+      });
+    }
+  }
+
+  // Group planned cells by target row and validate candidates without mutating live data.
+  const rowPlans = new Map();
+  if (failures.length === 0) {
+    for (const cell of plannedCells) {
+      let plan = rowPlans.get(cell.rowIdx);
+      if (!plan) {
+        const liveRow = st.relation.items[cell.rowIdx];
+        plan = {
+          rowIdx: cell.rowIdx,
+          rowKey: cell.rowKey,
+          liveRow,
+          candidate: liveRow.slice(),
+          cells: []
+        };
+        rowPlans.set(cell.rowIdx, plan);
+      }
+      plan.candidate[cell.colIdx] = cloneCellValue(cell.value);
+      plan.cells.push(cell);
+    }
+
+    const shadowItems = st.relation.items.slice();
+    for (const [rowIdx, plan] of rowPlans.entries()) {
+      shadowItems[rowIdx] = plan.candidate;
+    }
+    const shadowSt = { ...st, relation: { ...st.relation, items: shadowItems } };
+
+    for (const plan of rowPlans.values()) {
+      const validation = _deps.evaluateRow
+        ? _deps.evaluateRow(shadowSt, plan.candidate, {
+            excludeRowIdx: plan.rowIdx,
+            getAtt: (s, c) => _deps.getAtt ? _deps.getAtt(s, c) : null,
+            getLabel: (s, c) => _deps.getAttDisplayName ? _deps.getAttDisplayName(s, c) : s.columnNames[c],
+            applyCorrections: true
+          })
+        : { hasErrors: false, errors: [], warnings: [], corrections: [] };
+
+      if (validation.hasErrors) {
+        for (const err of (validation.errors || [])) {
+          const matchedCell = plan.cells.find((c) => c.colIdx === err.colIdx || c.colKey === err.column) || plan.cells[0];
+          failures.push({
+            coord: matchedCell ? matchedCell.coord : formatCoord(st, act.r, act.c),
+            node: matchedCell ? matchedCell.node : null,
+            reason: err.message || t('relation.spreadsheet.invalid_value', 'Invalid value')
+          });
+        }
+      }
+    }
+  }
+
+  // Reject the entire block on any failure, showing invalid coordinates without mutating data.
+  if (failures.length > 0) {
+    const seenCoords = [];
+    const seenReasons = [];
+    for (const f of failures) {
+      if (f.coord && !seenCoords.includes(f.coord)) seenCoords.push(f.coord);
+      if (f.reason && !seenReasons.includes(f.reason)) seenReasons.push(f.reason);
+      if (f.node) {
+        f.node.classList.add('ss-paste-error');
+        f.node.dataset.pasteError = f.reason;
+      }
+    }
+    const coordsText = seenCoords.join(', ');
+    const reasonText = seenReasons.join('; ');
+    const message = tf(
+      'relation.spreadsheet.paste_rejected',
+      { coords: coordsText, reason: reasonText },
+      `Paste cancelled — invalid cells: ${coordsText} (${reasonText})`
+    );
+    if (_deps.showToast) _deps.showToast(message, 'error');
+    return false;
+  }
+
+  // Commit all validated changes atomically as a single undoable operation.
+  const undoRows = [];
+  const logChanges = [];
+
+  for (const plan of rowPlans.values()) {
+    const currentRow = plan.liveRow;
+    const oldRowSnapshot = currentRow.map((val) => cloneCellValue(val));
+    const candidate = plan.candidate;
+    let rowChanged = false;
+
+    for (const cell of plan.cells) {
+      const oldVal = oldRowSnapshot[cell.colIdx];
+      const newVal = candidate[cell.colIdx];
+      if (!sameCellValue(oldVal, newVal)) {
+        rowChanged = true;
+        const att = _deps.getAtt ? _deps.getAtt(st, cell.colIdx) : null;
+        if (_deps.isAssociationAtt && _deps.isAssociationAtt(att) && _deps.syncAssociationDraftChanges) {
+          _deps.syncAssociationDraftChanges(st, plan.rowIdx, cell.colIdx, oldVal, newVal);
+        }
+      }
+    }
+
+    if (!rowChanged) continue;
+
+    if (_deps.stampAuditFields) _deps.stampAuditFields(st, candidate, false);
+
+    const touchedCols = [];
+    for (let colIdx = 0; colIdx < currentRow.length; colIdx++) {
+      if (!sameCellValue(oldRowSnapshot[colIdx], candidate[colIdx])) {
+        const colKey = st.columnNames[colIdx];
+        const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+        const isAssoc = !!(_deps.isAssociationAtt && _deps.isAssociationAtt(att));
+        touchedCols.push({
+          colKey,
+          oldValue: oldRowSnapshot[colIdx],
+          newValue: cloneCellValue(candidate[colIdx]),
+          isAssoc
+        });
+        currentRow[colIdx] = candidate[colIdx];
+      }
+    }
+
+    for (const cell of plan.cells) {
+      const oldVal = oldRowSnapshot[cell.colIdx];
+      const newVal = currentRow[cell.colIdx];
+      if (!sameCellValue(oldVal, newVal)) {
+        logChanges.push({
+          id: getRowId(st, currentRow),
+          column: cell.colKey,
+          old: oldVal,
+          new: cloneCellValue(newVal)
+        });
+      }
+    }
+
+    undoRows.push({ rowKey: plan.rowKey, touchedCols });
+  }
+
+  if (undoRows.length === 0) return true;
+
+  const anchorCoord = formatCoord(st, act.r, act.c);
+  logOperation(st, {
+    op: 'spreadsheet_paste',
+    count: logChanges.length,
+    anchor: anchorCoord,
+    changes: logChanges
+  });
+
+  const undoEntry = {
+    undone: false,
+    undo: () => {
+      if (undoEntry.undone) return false;
+      undoEntry.undone = true;
+      for (const rowEntry of undoRows) {
+        for (const colEntry of rowEntry.touchedCols) {
+          const target = resolveIdentityTarget(st, rowEntry.rowKey, colEntry.colKey);
+          if (!target) continue;
+          const row = st.relation.items[target.rowIdx];
+          const currentVal = row[target.colIdx];
+          const restoredVal = cloneCellValue(colEntry.oldValue);
+          if (colEntry.isAssoc && _deps.syncAssociationDraftChanges) {
+            _deps.syncAssociationDraftChanges(st, target.rowIdx, target.colIdx, currentVal, restoredVal);
+          }
+          row[target.colIdx] = restoredVal;
+        }
+      }
+      logOperation(st, {
+        op: 'spreadsheet_paste_undo',
+        count: logChanges.length,
+        anchor: anchorCoord
+      });
+      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      renderSpreadsheet(st);
+      if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.paste_undone', 'Paste undone'), 'info');
+      return true;
+    }
+  };
+
+  if (!Array.isArray(st._ssUndoStack)) st._ssUndoStack = [];
+  st._ssUndoStack.push(undoEntry);
+  if (st._ssUndoStack.length > 50) st._ssUndoStack.shift();
+
+  if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+  renderSpreadsheet(st);
+  if (_deps.showToast) {
+    _deps.showToast(t('relation.spreadsheet.pasted', 'Pasted'), 'success', 5000, {
+      actionLabel: t('relation.toast.undo', 'Undo'),
+      onAction: () => undoEntry.undo()
+    });
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------------------

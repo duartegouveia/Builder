@@ -227,6 +227,17 @@
   outline-offset: -2px;
 }
 
+.spreadsheet-table td.ss-paste-error {
+  outline: 2px solid var(--destructive, #dc2626);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--destructive, #dc2626) 14%, transparent);
+}
+
+.spreadsheet-table-container:focus {
+  outline: 1px solid color-mix(in srgb, var(--primary, #3b82f6) 50%, transparent);
+  outline-offset: -1px;
+}
+
 .spreadsheet-table td .ss-inline-input {
   width: 100%;
   box-sizing: border-box;

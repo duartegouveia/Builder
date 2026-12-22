@@ -5,7 +5,7 @@ import { getActiveKind } from '../core/column-introspection.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
-import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
+import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, getNextAssociationId } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
 import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices, describeVirtualJoinKeyEdit } from '../core/virtual-relations.js';
 import { getNumberConfig, normalizeNumberStr, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn, validateUniqueInRelation, validateCandidateKeys } from '../core/validation.js';
@@ -825,6 +825,180 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st, presentat
   return document.createElement('span');
 }
 
+const BOOLEAN_TRUE_TOKENS = new Set(['true', '1', 'yes', 'sim', 'verdadeiro', 'oui', 'sí', 'si', 'ja', 'v']);
+const BOOLEAN_FALSE_TOKENS = new Set(['false', '0', 'no', 'não', 'nao', 'falso', 'non', 'nein', 'f']);
+
+function stripHtmlText(html) {
+  return String(html ?? '').replace(/<[^>]*>/g, '').trim();
+}
+
+function findEntityIdColIdx(entityJson) {
+  if (!entityJson || !entityJson.columns) return -1;
+  const colNames = Object.keys(entityJson.columns);
+  return colNames.findIndex((name) => {
+    const colDef = entityJson.columns[name];
+    return colDef === 'id' ||
+      (colDef && typeof colDef === 'object' && (colDef.kind === 'id' ||
+        (Array.isArray(colDef.attribute_kind) && colDef.attribute_kind.includes('id'))));
+  });
+}
+
+function resolveAssociationFromText(att, rawText, getAllEntitiesFn) {
+  const trimmed = String(rawText ?? '').trim();
+  if (!trimmed) return { value: createEmptyAssociationRelation() };
+  const config = getAssociationConfig(att);
+  const counterparts = (config && Array.isArray(config.counterparts)) ? config.counterparts : [];
+  const all = typeof getAllEntitiesFn === 'function' ? (getAllEntitiesFn() || {}) : {};
+  const matches = [];
+  const seen = new Set();
+  const normalizedTarget = trimmed.toLowerCase();
+
+  for (const cp of counterparts) {
+    const cpName = typeof cp === 'string' ? cp : (cp && cp.counterpart_entity);
+    if (!cpName) continue;
+    const cpJson = all[cpName];
+    if (!cpJson || !cpJson.columns || !Array.isArray(cpJson.items)) continue;
+    const cpColNames = Object.keys(cpJson.columns);
+    const idIdx = findEntityIdColIdx(cpJson);
+    if (idIdx < 0) continue;
+    const displayAtts = (cp && typeof cp === 'object' && Array.isArray(cp.counterpart_display_atts))
+      ? cp.counterpart_display_atts
+      : [];
+
+    for (const row of cpJson.items) {
+      const id = row[idIdx];
+      if (id == null || String(id) === '') continue;
+      const idStr = String(id);
+      const dedupeKey = cpName + '\u0000' + idStr;
+      if (seen.has(dedupeKey)) continue;
+
+      let label = '';
+      if (displayAtts.length > 0) {
+        label = displayAtts.map((name) => {
+          const idx = cpColNames.indexOf(name);
+          return idx >= 0 && row[idx] != null ? String(row[idx]) : '';
+        }).filter(Boolean).join('; ');
+      }
+
+      const idMatched = idStr === trimmed ||
+        ('#' + idStr) === trimmed ||
+        (cpName + ' #' + idStr).toLowerCase() === normalizedTarget;
+      const labelMatched = label !== '' && label.toLowerCase() === normalizedTarget;
+
+      if (idMatched || labelMatched) {
+        seen.add(dedupeKey);
+        matches.push({ cpName, idStr });
+      }
+    }
+  }
+
+  if (matches.length !== 1) {
+    return { error: t('relation.spreadsheet.paste_unresolved_association') || 'Unresolved association' };
+  }
+
+  const assocRelation = createEmptyAssociationRelation();
+  const newId = getNextAssociationId(assocRelation);
+  assocRelation.items.push([newId, matches[0].cpName, matches[0].idStr]);
+  return { value: assocRelation };
+}
+
+/**
+ * Shared typed value converter for spreadsheet inline editing and transactional
+ * clipboard paste. Parses and validates raw text according to the column's
+ * declared type, attribute config, options, and association counterparts.
+ *
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Column index.
+ * @param {*} raw - Raw input string or typed value.
+ * @param {Object} [opts] - Optional overrides (`getAllEntities`, `badInput`).
+ * @returns {{ value: * } | { error: string }}
+ */
+export function parseSpreadsheetCellValue(st, colIdx, raw, opts = {}) {
+  const type = st.columnTypes[colIdx];
+  const att = getAtt(st, colIdx);
+  const colName = st.columnNames ? st.columnNames[colIdx] : null;
+
+  if (type === 'relation' && isAssociationAtt(att)) {
+    const getAllEntitiesFn = opts.getAllEntities || _deps.getAllEntities ||
+      (() => (typeof window !== 'undefined' && window.all_entities ? window.all_entities : {}));
+    return resolveAssociationFromText(att, raw, getAllEntitiesFn);
+  }
+
+  if (type === 'boolean') {
+    if (typeof raw === 'boolean') return { value: raw };
+    const trimmed = String(raw ?? '').trim().toLowerCase();
+    if (!trimmed) return { value: null };
+    if (BOOLEAN_TRUE_TOKENS.has(trimmed)) return { value: true };
+    if (BOOLEAN_FALSE_TOKENS.has(trimmed)) return { value: false };
+    return { error: t('relation.spreadsheet.invalid_value') || 'Invalid value' };
+  }
+
+  if (type === 'select' || type === 'radio') {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return { value: type === 'radio' ? null : '' };
+    const colOptions = colName ? getColumnOptions(st, colName) : {};
+    const keys = colOptions && typeof colOptions === 'object' ? Object.keys(colOptions) : [];
+    if (!keys.length) return { value: trimmed };
+    if (Object.prototype.hasOwnProperty.call(colOptions, trimmed)) return { value: trimmed };
+    const lower = trimmed.toLowerCase();
+    const matchedKeys = keys.filter((k) => {
+      const display = stripHtmlText(colOptions[k]);
+      return k.toLowerCase() === lower || (display !== '' && display.toLowerCase() === lower);
+    });
+    if (matchedKeys.length === 1) return { value: matchedKeys[0] };
+    return { error: t('relation.spreadsheet.invalid_value') || 'Invalid value' };
+  }
+
+  if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return { value: null };
+    const cfg = getNumberConfig(att);
+    const parsed = parseNumberInput(trimmed, cfg);
+    if (parsed.value === null) return { error: formatValidationError('value_parse_error', cfg) };
+    const errors = validateNumberValue(parsed, cfg);
+    if (errors.length) return { error: errors.map((e) => formatValidationError(e, cfg)).join(', ') };
+    return { value: parsed };
+  }
+
+  if (type === 'int' || type === 'integer' || type === 'float' || type === 'range') {
+    if (opts.badInput) {
+      return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+    }
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return { value: null };
+    const normalized = (typeof window !== 'undefined' && window.decimalSeparator === ',')
+      ? normalizeNumberStr(trimmed)
+      : trimmed;
+    const value = Number(normalized);
+    if (!Number.isFinite(value)) {
+      return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+    }
+    if ((type === 'int' || type === 'integer') && !Number.isInteger(value)) {
+      return { error: formatValidationError('value_not_integer', getNumberConfig(att)) };
+    }
+    return { value };
+  }
+
+  if (type === 'isbn') {
+    const cleaned = String(raw ?? '').replace(/[-\s]/g, '');
+    return { value: cleaned || null };
+  }
+
+  if (type === 'guid' || type === 'ulid' || type === 'fid') {
+    return { value: String(raw ?? '') };
+  }
+
+  if (type === 'date' || type === 'datetime' || type === 'time') {
+    const str = String(raw ?? '').trim();
+    if (opts.badInput || (str && !isValidNativeDateValue(type, str))) {
+      return { error: t('relation.spreadsheet.invalid_date') || 'Invalid date' };
+    }
+    return { value: str };
+  }
+
+  return { value: String(raw ?? '') };
+}
+
 /**
  * Builds the same type-specific editor used by the record form, but binds
  * association/date controls to an isolated row draft. The returned reader uses
@@ -882,44 +1056,19 @@ export function createSpreadsheetCellEditor(st, rowIdx, colIdx, draftRow) {
 
     if (type === 'number' || isNumberAttColumn(colIdx, st)) {
       const control = wrapper.querySelector('.number-input') || input;
-      const raw = control.value;
-      if (!String(raw ?? '').trim()) return { value: null };
-      const cfg = getNumberConfig(att);
-      const parsed = parseNumberInput(raw, cfg);
-      if (parsed.value === null) return { error: formatValidationError('value_parse_error', cfg) };
-      const errors = validateNumberValue(parsed, cfg);
-      if (errors.length) return { error: errors.map((e) => formatValidationError(e, cfg)).join(', ') };
-      return { value: parsed };
+      return parseSpreadsheetCellValue(st, colIdx, control.value);
     }
 
     if (type === 'int' || type === 'integer' || type === 'float' || type === 'range') {
       const control = wrapper.querySelector('.range-number') || input;
-      const raw = String(control.value ?? '').trim();
-      if (control.validity?.badInput) {
-        return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
-      }
-      if (!raw) return { value: null };
-      const normalized = window.decimalSeparator === ',' ? normalizeNumberStr(raw) : raw;
-      const value = Number(normalized);
-      if (!Number.isFinite(value)) {
-        return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
-      }
-      if ((type === 'int' || type === 'integer') && !Number.isInteger(value)) {
-        return { error: formatValidationError('value_not_integer', getNumberConfig(att)) };
-      }
-      return { value };
+      return parseSpreadsheetCellValue(st, colIdx, control.value, { badInput: !!control.validity?.badInput });
     }
 
-    if (type === 'isbn') return { value: input.value.replace(/[-\s]/g, '') || null };
-    if (type === 'guid' || type === 'ulid' || type === 'fid') return { value: input.value };
     if (type === 'date' || type === 'datetime' || type === 'time') {
-      const raw = String(input.value ?? '');
-      if (input.validity?.badInput || (raw && !isValidNativeDateValue(type, raw))) {
-        return { error: t('relation.spreadsheet.invalid_date') || 'Invalid date' };
-      }
-      return { value: raw };
+      return parseSpreadsheetCellValue(st, colIdx, input.value, { badInput: !!input.validity?.badInput });
     }
-    return { value: input.value };
+
+    return parseSpreadsheetCellValue(st, colIdx, input.value);
   };
 
   return { element: wrapper, read };

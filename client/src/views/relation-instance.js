@@ -43,7 +43,7 @@
   import { stripBase64FromFileColumns } from './clustering.js';
   import { renderStructure } from './structure.js';
   import { renderTable } from './table.js';
-  import { renderSpreadsheet } from './spreadsheet.js';
+  import { renderSpreadsheet, unmountSpreadsheet } from './spreadsheet.js';
 
   /** @type {Object} Dependency-injection container populated by setRelationInstanceDeps. */
   let _deps = {};
@@ -937,6 +937,9 @@ function initInstanceEventListeners(st) {
  * @param {string} view - View key ('table', 'cards', 'pivot', etc.)
  */
 export function switchViewForInstance(st, view) {
+  if (view !== 'spreadsheet') {
+    unmountSpreadsheet(st);
+  }
   setCurrentView(st, view);
   const container = st.container;
   const mainPanel = container.querySelector(':scope > .relation-flex-wrapper > .relation-main-panel');

@@ -61,7 +61,7 @@ import { setFilteringDeps, applyFilters, matchesCriteria, getUniqueValuesForColu
 import { paginateIndices } from './core/pagination.js';
 import { setCellEditorDeps, createInputForType, getInputType, getInputSizeClass, formatValueForInput } from './ui/cell-editors.js';
 import { parseCSV, detectCSVSeparator, parseCSVLine, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './data/parsers.js';
-import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, injectDatapotViewUi, initRelationFieldsInContainer, initMergeEditorsInContainer, readMergeFieldValue, createSpreadsheetCellEditor, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput, scrollFirstErrorIntoView } from './ui/row-operations.js';
+import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, injectDatapotViewUi, initRelationFieldsInContainer, initMergeEditorsInContainer, readMergeFieldValue, parseSpreadsheetCellValue, createSpreadsheetCellEditor, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput, scrollFirstErrorIntoView } from './ui/row-operations.js';
 import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo, getDemoGeneratorNames, getDistributionNames, getDistributionParams, getDistributionRangeWarning, suggestWidenedBounds } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setFeedbackDeps, showFeedbackDialog } from './ui/feedback-dialog.js';
@@ -1074,6 +1074,7 @@ setCellRendererDeps({
 
 setRowOpsDeps({
   el: el,
+  getAllEntities: () => all_entities,
   getAtt: getAtt,
   getAttFullName: getAttFullName,
   getAttDisplayName: getAttDisplayName,
@@ -1421,8 +1422,9 @@ import { setSpreadsheetDeps, renderSpreadsheet } from './views/spreadsheet.js';
 setSpreadsheetDeps({
   getVisibleColumnIndices, getAtt, getAttDisplayName, resolveDerivedCell, isDerivedColumn,
   clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn,
-  createSpreadsheetCellEditor, isAssociationAtt, isAuditAtt, evaluateRow,
-  stampAuditFields, logOperation, syncAssociationDraftChanges
+  parseSpreadsheetCellValue, createSpreadsheetCellEditor, isAssociationAtt, isAuditAtt,
+  evaluateRow, stampAuditFields, logOperation, syncAssociationDraftChanges,
+  getAllEntities: () => all_entities
 });
 
 /**
