@@ -1271,7 +1271,8 @@ export function showMergeDialog(st) {
           result: buildRowRecord(st, candidate),
         });
         renderTable(st);
-        outputRelationState(st);
+        if (typeof deps.updateJsonOutput === 'function') deps.updateJsonOutput(st);
+        else outputRelationState(st);
         showToast(t('relation.toast.merge_success'), 'success', 5000, {
           actionLabel: t('relation.toast.undo'),
           onAction: () => {
@@ -1291,7 +1292,8 @@ export function showMergeDialog(st) {
             originalSelection.forEach((idx) => selection.add(idx));
             logOperation(st, { op: 'undo_merge', target_id: mergedIntoId, restored_ids: mergedIds });
             renderTable(st);
-            outputRelationState(st);
+            if (typeof deps.updateJsonOutput === 'function') deps.updateJsonOutput(st);
+            else outputRelationState(st);
           },
         });
         if (closeHandler) closeHandler();

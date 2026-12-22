@@ -587,3 +587,72 @@ test('merge source selection stays consistent after navigating panels and changi
     restore();
   }
 });
+
+test('merge confirm and undo call updateJsonOutput when provided and fall back to outputRelationState otherwise', async () => {
+  // 1. With updateJsonOutput injected: calls updateJsonOutput only (never both), never on cancel.
+  {
+    const restore = installDom();
+    try {
+      const rowA = [-1, 'A', { input: '10', value: 10, error: null }, 6, false, null, null];
+      const rowB = [-2, 'B', { input: '20', value: 20, error: null }, 23, true, 'nota', null];
+      const st = makeState([rowA, rowB]);
+      const calls = installMergeHarness(st);
+      const events = [];
+      calls.deps.renderTable = () => { calls.renders++; events.push('render'); };
+      calls.deps.updateJsonOutput = (stateArg) => {
+        assert.strictEqual(stateArg, st);
+        events.push('updateJsonOutput');
+      };
+      calls.deps.outputRelationState = () => {
+        calls.outputs++;
+        events.push('outputRelationState');
+      };
+
+      const { execute } = await openMerge(st);
+      execute.click();
+      assert.equal(calls.confirms.length, 1);
+      assert.deepEqual(events, [], 'cancelling confirmation does not persist');
+
+      calls.confirms[0].onConfirm();
+      assert.deepEqual(events, ['render', 'updateJsonOutput'], 'confirm calls renderTable then updateJsonOutput only');
+      assert.equal(calls.outputs, 0, 'outputRelationState is not called directly when updateJsonOutput is present');
+
+      const undo = calls.toasts.at(-1).options;
+      undo.onAction();
+      assert.deepEqual(
+        events,
+        ['render', 'updateJsonOutput', 'render', 'updateJsonOutput'],
+        'undo calls renderTable then updateJsonOutput only'
+      );
+      assert.equal(calls.outputs, 0);
+      assert.deepEqual([...calls.deps.getSelectedRows(st)], [0, 1], 'undo restores selection');
+      assert.deepEqual(calls.logs.map((l) => l.op), ['merge', 'undo_merge']);
+    } finally {
+      restore();
+    }
+  }
+
+  // 2. Without updateJsonOutput: falls back to outputRelationState.
+  {
+    const restore = installDom();
+    try {
+      const rowA = [-1, 'A', { input: '10', value: 10, error: null }, 6, false, null, null];
+      const rowB = [-2, 'B', { input: '20', value: 20, error: null }, 23, true, 'nota', null];
+      const st = makeState([rowA, rowB]);
+      const calls = installMergeHarness(st);
+      delete calls.deps.updateJsonOutput;
+
+      const { execute } = await openMerge(st);
+      execute.click();
+      calls.confirms[0].onConfirm();
+      assert.equal(calls.renders, 1);
+      assert.equal(calls.outputs, 1);
+
+      calls.toasts.at(-1).options.onAction();
+      assert.equal(calls.renders, 2);
+      assert.equal(calls.outputs, 2);
+    } finally {
+      restore();
+    }
+  }
+});

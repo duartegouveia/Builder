@@ -1068,6 +1068,7 @@ setMultiOpsDeps({
   initColorEditorsInContainer: initColorEditorsInContainer,
   isMultiBehavior: isMultiBehavior,
   outputRelationState: outputRelationState,
+  updateJsonOutput: updateJsonOutput,
   logOperation: logOperation,
   getRowId: getRowId,
   buildRowRecord: buildRowRecord,
