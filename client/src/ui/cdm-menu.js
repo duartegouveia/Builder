@@ -3,7 +3,7 @@ var _initialized = false;
 export function toggleCdmMenu() {
   var nav = document.querySelector('[data-testid="cdm-nav-menu"]');
   if (!nav) return;
-  var isHidden = nav.style.display === 'none' || nav.style.display === '';
+  var isHidden = nav.style.display === 'none';
   nav.style.display = isHidden ? 'flex' : 'none';
 }
 

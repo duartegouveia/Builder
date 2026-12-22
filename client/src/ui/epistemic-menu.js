@@ -5,7 +5,7 @@ var _initialized = false;
 export function toggleEpistemicMenu() {
   var nav = document.querySelector('[data-testid="epistemic-nav-menu"]');
   if (!nav) return;
-  var isHidden = nav.style.display === 'none' || nav.style.display === '';
+  var isHidden = nav.style.display === 'none';
   nav.style.display = isHidden ? 'flex' : 'none';
 }
 

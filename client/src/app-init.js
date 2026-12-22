@@ -1327,7 +1327,7 @@ export function init() {
 
   var schemaNavContainer = document.querySelector('[data-testid="schema-nav-menu"]');
   if (schemaNavContainer) {
-    schemaNavContainer.style.display = 'none';
+    schemaNavContainer.style.display = '';
     schemaNavContainer._lazyInitDone = false;
     schemaNavContainer._lazyInitPromise = null;
     schemaNavContainer._lazyInit = function() {
@@ -1351,6 +1351,7 @@ export function init() {
       });
       return schemaNavContainer._lazyInitPromise;
     };
+    schemaNavContainer._lazyInit();
   }
 
   initCdmMenu(loadRelationFromEntity);
@@ -1424,13 +1425,18 @@ export function init() {
   // fails soft (resolves to 0) when IndexedDB is unavailable.
   hydrateEntities(all_entities).finally(function () {
     if (!_openTabToken) {
-      const _firstNavItem = document.querySelector('.nav-item');
-      if (_firstNavItem) {
-        const _firstSub = _firstNavItem.querySelector('.nav-dropdown-item');
-        if (_firstSub) {
-          const _tid = _firstSub.getAttribute('data-testid');
-          const _m = menuMapping.find(([id]) => id === _tid);
-          if (_m) loadRelationFromEntity(_m[1]);
+      const _defaultEntry = menuMapping.find(([id]) => id === 'menu-product-category');
+      if (_defaultEntry) {
+        loadRelationFromEntity(_defaultEntry[1]);
+      } else {
+        const _firstNavItem = document.querySelector('.nav-item');
+        if (_firstNavItem) {
+          const _firstSub = _firstNavItem.querySelector('.nav-dropdown-item');
+          if (_firstSub) {
+            const _tid = _firstSub.getAttribute('data-testid');
+            const _m = menuMapping.find(([id]) => id === _tid);
+            if (_m) loadRelationFromEntity(_m[1]);
+          }
         }
       }
     }

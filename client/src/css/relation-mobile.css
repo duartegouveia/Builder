@@ -72,7 +72,8 @@
   }
 
   .quick-search-input {
-    width: 80px;
+    width: 125px;
+    height: auto;
     min-height: var(--touch-target-min);
   }
 
@@ -476,7 +477,12 @@
   }
 
   .relation .btn-new-quick,
+  .relation .always-visible-trigger,
+  .relation .superadmin-options-trigger,
+  .relation .empty-state-action,
+  .relation .no-results-clear-search,
   .relation .lesson-hint-icon {
+    height: auto;
     min-height: var(--touch-target-min);
   }
 

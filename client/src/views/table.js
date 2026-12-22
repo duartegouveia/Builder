@@ -145,36 +145,6 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   
   const tableWrapper = document.createElement('div');
   tableWrapper.className = 'relation-table-wrapper';
-  if (matchingIndices.length === 0) {
-    const emptyState = document.createElement('div');
-    emptyState.className = 'no-results-state';
-    emptyState.dataset.testid = 'table-no-results';
-    const message = document.createElement('p');
-    message.textContent = t('relation.pagination.no_results');
-    emptyState.appendChild(message);
-    if (hasQuickSearch) {
-      const clearButton = document.createElement('button');
-      clearButton.type = 'button';
-      clearButton.className = 'no-results-clear-search';
-      clearButton.dataset.testid = 'table-clear-search';
-      clearButton.textContent = t('relation.common.clear_search');
-      clearButton.addEventListener('click', () => {
-        applyQuickSearch(st, '');
-        const searchInput = st.container
-          ? st.container.querySelector('.quick-search-input')
-          : document.querySelector('.quick-search-input');
-        if (searchInput) searchInput.value = '';
-        const clearButtonInBar = st.container
-          ? st.container.querySelector('.quick-search-clear')
-          : document.querySelector('.quick-search-clear');
-        if (clearButtonInBar) clearButtonInBar.style.display = 'none';
-        if (_deps.renderGridAfterSearchClear) _deps.renderGridAfterSearchClear(st);
-        else renderTable(st);
-      });
-      emptyState.appendChild(clearButton);
-    }
-    tableWrapper.appendChild(emptyState);
-  }
   
   const table = document.createElement('table');
   table.className = 'relation-table';
@@ -763,6 +733,38 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     emptyRow.className = 'relation-empty-state';
     const emptyCell = document.createElement('td');
     emptyCell.colSpan = Math.max(1, headerRow.children.length);
+
+    if (matchingIndices.length === 0) {
+      const emptyState = document.createElement('div');
+      emptyState.className = 'no-results-state';
+      emptyState.dataset.testid = 'table-no-results';
+      const message = document.createElement('p');
+      message.textContent = t('relation.pagination.no_results');
+      emptyState.appendChild(message);
+      if (hasQuickSearch) {
+        const clearButton = document.createElement('button');
+        clearButton.type = 'button';
+        clearButton.className = 'no-results-clear-search';
+        clearButton.dataset.testid = 'table-clear-search';
+        clearButton.textContent = t('relation.common.clear_search');
+        clearButton.addEventListener('click', () => {
+          applyQuickSearch(st, '');
+          const searchInput = st.container
+            ? st.container.querySelector('.quick-search-input')
+            : document.querySelector('.quick-search-input');
+          if (searchInput) searchInput.value = '';
+          const clearButtonInBar = st.container
+            ? st.container.querySelector('.quick-search-clear')
+            : document.querySelector('.quick-search-clear');
+          if (clearButtonInBar) clearButtonInBar.style.display = 'none';
+          if (_deps.renderGridAfterSearchClear) _deps.renderGridAfterSearchClear(st);
+          else renderTable(st);
+        });
+        emptyState.appendChild(clearButton);
+      }
+      emptyCell.appendChild(emptyState);
+    }
+
     const emptyActions = document.createElement('div');
     emptyActions.className = 'relation-empty-actions';
     const alwaysVisibleOptions = st.rel_options.general_always_visible_options || DEFAULT_REL_OPTIONS.general_always_visible_options;
@@ -772,7 +774,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     if (hasCreateAction) {
       const createButton = document.createElement('button');
       createButton.type = 'button';
-      createButton.className = 'empty-state-action';
+      createButton.className = 'empty-state-action empty-state-action-primary';
       const createAction = alwaysVisibleOptions.includes('New') ? 'new-row' : 'new-fast-row';
       createButton.dataset.emptyAction = createAction;
       createButton.textContent = `＋ ${createAction === 'new-fast-row' ? t('relation.rowops.new_fast') : t('relation.rowops.new')}`;
@@ -796,6 +798,8 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     }
     if (emptyActions.childElementCount > 0) {
       emptyCell.appendChild(emptyActions);
+    }
+    if (emptyCell.childElementCount > 0) {
       emptyRow.appendChild(emptyCell);
       tbody.appendChild(emptyRow);
     }

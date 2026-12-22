@@ -400,16 +400,17 @@
 button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--primary, var(--primary-600));
   color: var(--white);
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
-  line-height: 1;
-  padding: 3px 8px;
+  line-height: 1.2;
+  padding: 0 10px;
   cursor: pointer;
   width: auto;
-  height: auto;
+  height: 28px;
   min-width: 32px;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -436,15 +437,21 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .quick-search-input {
-  padding: var(--space-1) var(--space-2);
-  padding-right: 24px;
+  height: 28px;
+  line-height: 1.2;
+  box-sizing: border-box;
+  padding: 0 24px 0 var(--space-2);
   font-size: var(--text-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--foreground);
-  width: 120px;
+  width: 140px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.quick-search-input:placeholder-shown {
+  padding-right: var(--space-2);
 }
 
 .quick-search-input:hover {
