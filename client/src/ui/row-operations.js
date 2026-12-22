@@ -1565,35 +1565,127 @@ export function isAttIncludedInNewFast(st, colIdx) {
   return indices.has(colIdx);
 }
 
+const NEW_FAST_EXCLUDED_TYPES = new Set([
+  'derived', 'group', 'tabsheet', 'accordion', 'button',
+  'created_by', 'last_modified_by', 'created_when', 'last_modified_when',
+]);
+
+const NEW_FAST_PLAIN_TEXT_TYPES = new Set(['string', 'text', 'textarea']);
+
+const NEW_FAST_NON_SCALAR_TYPES = new Set([
+  'relation', 'association', 'pointer',
+  'file', 'media',
+  'object', 'bundle', 'i18n',
+  'set', 'bag', 'tuple',
+  'credit_card', 'bank_account', 'regular_expression', 'code',
+  'gps', 'html', 'qr_code',
+]);
+
+const EDITABLE_INPUT_SELECTOR =
+  'input:not([type="hidden"]):not([disabled]):not([readonly]), ' +
+  'textarea:not([disabled]):not([readonly]), ' +
+  'select:not([disabled]), ' +
+  '[contenteditable="true"]';
+
+function findFirstVisibleFocusable(container, includeButtons = false) {
+  if (!container) return null;
+  const selector = includeButtons
+    ? `${EDITABLE_INPUT_SELECTOR}, button:not([disabled]):not(.btn-close-dialog):not(.btn-close-detail-panel):not(.close-popup):not(.close-panel)`
+    : EDITABLE_INPUT_SELECTOR;
+  const candidates = container.querySelectorAll(selector);
+  for (const el of candidates) {
+    if (el.closest('.new-fast-field-hidden')) continue;
+    return el;
+  }
+  return null;
+}
+
+function isNewFastColumnEligible(st, colIdx) {
+  const type = st.columnTypes?.[colIdx];
+  const att = getAtt(st, colIdx);
+  if (type === 'id' || !isAttVisibleInOperation(st, colIdx, 'new') || (att && att.readonly)) return false;
+  if (isDerivedField(st, colIdx) || NEW_FAST_EXCLUDED_TYPES.has(type)) return false;
+  if (att && isAuditAtt(att)) return false;
+  if (type === 'lookup' && (!isLookupAtt(att) || !getLookupConfig(att).editable)) return false;
+  return true;
+}
+
+function isNewFastScalarFallbackEligible(st, colIdx) {
+  const type = st.columnTypes?.[colIdx];
+  const att = getAtt(st, colIdx);
+  if (NEW_FAST_NON_SCALAR_TYPES.has(type)) return false;
+  if (String(type || '').startsWith('multi_') || isMultiBehavior(type, att) || Boolean(att && att.multiple === true)) return false;
+  return true;
+}
+
+function isNonEmptyFieldValue(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === 'string') return value.trim() !== '';
+  if (typeof value === 'number') return !Number.isNaN(value);
+  if (typeof value === 'boolean') return value === true;
+  if (Array.isArray(value)) return value.some(isNonEmptyFieldValue);
+  if (typeof value === 'object') {
+    if (value.pot === 'relation') return Array.isArray(value.items) && value.items.length > 0;
+    return Object.values(value).some(isNonEmptyFieldValue);
+  }
+  return false;
+}
+
+function hasNonEmptyEditableValue(st, row) {
+  return (st.columnNames || []).some((_, colIdx) => {
+    if (!isNewFastColumnEligible(st, colIdx)) return false;
+    return isNonEmptyFieldValue(row[colIdx]);
+  });
+}
+
 /**
  * Chooses the initial editable fields for New Fast. Explicit mandatory and
- * recommended flags take priority; otherwise use common identity/description
- * names. Primitive columns without attribute objects remain eligible.
+ * recommended flags take priority; otherwise common identity/description names;
+ * otherwise the first eligible plain-text column plus up to two additional
+ * editable scalar columns. Primitive columns without attribute objects remain
+ * eligible.
  */
 export function getNewFastColumnIndices(st) {
   const eligible = [];
   const marked = [];
-  (st.columnNames || []).forEach((name, colIdx) => {
-    const type = st.columnTypes?.[colIdx];
+  (st.columnNames || []).forEach((_, colIdx) => {
+    if (!isNewFastColumnEligible(st, colIdx)) return;
     const att = getAtt(st, colIdx);
-    if (type === 'id' || !isAttVisibleInOperation(st, colIdx, 'new') || (att && att.readonly)) return;
-    if (['derived', 'group', 'tabsheet', 'accordion', 'button', 'created_by', 'last_modified_by', 'created_when', 'last_modified_when'].includes(type)) return;
-    if (type === 'lookup' && isLookupAtt(att) && !getLookupConfig(att).editable) return;
     eligible.push(colIdx);
     if (att && (att.mandatory || isAttributeRecommended(att))) marked.push(colIdx);
   });
   if (marked.length) return new Set(marked);
 
   const identityOrDescription = /(^|_)(name|title|label|description|identifier|code|key|email)(_|$)/i;
-  return new Set(eligible.filter((colIdx) => {
+  const heuristic = eligible.filter((colIdx) => {
     const name = String(st.columnNames[colIdx] || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2');
     return identityOrDescription.test(name);
-  }));
+  });
+  if (heuristic.length) return new Set(heuristic);
+
+  const scalarEligible = eligible.filter((colIdx) => isNewFastScalarFallbackEligible(st, colIdx));
+  if (!scalarEligible.length) return new Set();
+
+  const firstPlainText = scalarEligible.find((colIdx) => NEW_FAST_PLAIN_TEXT_TYPES.has(st.columnTypes?.[colIdx]));
+  if (firstPlainText !== undefined) {
+    const extras = scalarEligible.filter((colIdx) => colIdx !== firstPlainText).slice(0, 2);
+    return new Set([firstPlainText, ...extras]);
+  }
+  return new Set(scalarEligible.slice(0, 3));
 }
 
-function setNewFastFieldsExpanded(container, st, expanded) {
+function syncNewFastToggleButton(container, expanded) {
+  const toggle = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.toggle-new-fast-fields');
+  if (toggle) {
+    toggle.textContent = t(expanded ? 'relation.dialog.show_fewer_fields' : 'relation.dialog.show_all_fields');
+  }
+}
+
+function setNewFastFieldsExpanded(container, st, expanded, options = {}) {
   const selected = expanded ? null : getNewFastColumnIndices(st);
   const fieldNodes = [...container.querySelectorAll('[data-field-col]')];
+  const wasHidden = new Set(fieldNodes.filter((node) => node.classList.contains('new-fast-field-hidden')));
+  const prevActive = document.activeElement;
   const visibleCols = selected ? new Set(selected) : null;
   if (visibleCols) {
     fieldNodes.forEach((node) => {
@@ -1611,6 +1703,41 @@ function setNewFastFieldsExpanded(container, st, expanded) {
     node.classList.toggle('new-fast-field-hidden', hide);
   });
   container.dataset.newFastExpanded = expanded ? 'true' : 'false';
+
+  const existingNotice = container.querySelector('.new-fast-empty-notice');
+  if (!expanded && selected && selected.size === 0) {
+    if (!existingNotice) {
+      const notice = document.createElement('div');
+      notice.className = 'new-fast-empty-notice';
+      notice.dataset.testid = 'new-fast-empty-notice';
+      notice.setAttribute('role', 'status');
+      notice.innerHTML =
+        `<p class="new-fast-empty-notice-text">${escapeHtml(t('relation.dialog.new_fast_no_fields'))}</p>` +
+        `<button type="button" class="btn btn-outline new-fast-open-full-form" data-testid="button-new-fast-open-full-form">${escapeHtml(t('relation.dialog.open_full_form'))}</button>`;
+      notice.querySelector('.new-fast-open-full-form')?.addEventListener('click', () => {
+        setNewFastFieldsExpanded(container, st, true, { manageFocus: true });
+        syncNewFastToggleButton(container, true);
+      });
+      container.insertBefore(notice, container.firstChild);
+    }
+  } else if (existingNotice) {
+    existingNotice.remove();
+  }
+
+  if (options.manageFocus) {
+    if (expanded) {
+      let target = null;
+      for (const node of fieldNodes) {
+        if (!wasHidden.has(node) || node.classList.contains('new-fast-field-hidden')) continue;
+        target = findFirstVisibleFocusable(node, false);
+        if (target) break;
+      }
+      if (!target) target = findFirstVisibleFocusable(container, true);
+      target?.focus();
+    } else if (prevActive && container.contains(prevActive) && prevActive.closest('.new-fast-field-hidden')) {
+      findFirstVisibleFocusable(container, true)?.focus();
+    }
+  }
 }
 
 function cloneRowValue(value) {
@@ -1847,7 +1974,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
       if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
       html += `<div class="row-field-value-wrapper">`;
       html += `<div class="row-field-input-row">`;
-      if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
+      if (effectiveMode === 'view' || (['edit', 'new', 'new-fast'].includes(effectiveMode) && type === 'id')) {
         html += prefixHtml;
         html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
         html += suffixHtml;
@@ -5352,10 +5479,8 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
       });
       renderNewForm();
       clearInlineValidations(container);
-      const toggle = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.toggle-new-fast-fields');
-      if (toggle) toggle.textContent = t('relation.dialog.show_all_fields');
-      const firstInput = container.querySelector('.row-field:not(.new-fast-field-hidden) input:not([type="hidden"]), .row-field:not(.new-fast-field-hidden) select, .row-field:not(.new-fast-field-hidden) textarea');
-      firstInput?.focus();
+      syncNewFastToggleButton(container, false);
+      findFirstVisibleFocusable(container, true)?.focus();
     };
     
     /** @function collectFormData @description Collects all form input values into a new row array. Iterates each column and reads its value from the DOM using type-specific queries: boolean→checked, number→parseNumberInput, int/float→parse, range→range-number input, radio→checked value, credit_card/bank_account/regex/code→form `_getValue` accessor, guid/ulid/fid/isbn→wrapper input. Falls back to defaultRow for relation/file/i18n/object types (mutated in-place). @returns {Array} New row data array */
@@ -5444,6 +5569,11 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
         return false;
       }
       const newRow = collectFormData();
+      if (mode === 'new-fast' && !hasNonEmptyEditableValue(st, newRow)) {
+        showToast(t('relation.dialog.new_fast_empty_error'), 'error');
+        findFirstVisibleFocusable(container, true)?.focus();
+        return false;
+      }
       const vr = evaluateRow(st, newRow, {
         excludeRowIdx: -1,
         getAtt: (s, c) => getAtt(s, c),
@@ -5710,7 +5840,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
         footer.querySelector('.clear-form')?.addEventListener('click', clearForm);
         footer.querySelector('.toggle-new-fast-fields')?.addEventListener('click', (event) => {
           const expanded = container.dataset.newFastExpanded === 'true';
-          setNewFastFieldsExpanded(container, st, !expanded);
+          setNewFastFieldsExpanded(container, st, !expanded, { manageFocus: true });
           event.currentTarget.textContent = t(expanded ? 'relation.dialog.show_all_fields' : 'relation.dialog.show_fewer_fields');
         });
         footer.querySelector('.save-record')?.addEventListener('click', () => {
@@ -7413,13 +7543,7 @@ export function openNestedRelationDialog(relationData) {
  */
 export function focusFirstElement(container) {
   if (!container) return;
-  const focusable = container.querySelector(
-    'input:not([type="hidden"]):not([disabled]):not([readonly]), ' +
-    'textarea:not([disabled]):not([readonly]), ' +
-    'select:not([disabled]), ' +
-    '[contenteditable="true"], ' +
-    'button:not([disabled]):not(.btn-close-dialog):not(.btn-close-detail-panel):not(.close-popup):not(.close-panel)'
-  );
+  const focusable = findFirstVisibleFocusable(container, true);
   if (focusable) focusable.focus();
 }
 

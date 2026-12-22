@@ -21,10 +21,20 @@ import {
 import {
   getDeclaredUniqueColumnIndices,
   getNewFastColumnIndices,
+  handleRowOperation,
   showRowCopyDialog,
   showRowNewDialog,
+  showRowOperationsMenu,
   setRowOpsDeps,
 } from '../client/src/ui/row-operations.js';
+import {
+  handleAlwaysVisibleAction,
+  setAdvancedSearchDeps,
+} from '../client/src/ui/advanced-search.js';
+await import('../client/src/relation-translations.js');
+const RELATION_TRANSLATIONS = window.RELATION_TRANSLATIONS;
+window.t = (key) => key;
+window.tf = (key) => key;
 
 function makeState(columns, items = [], relOptions = {}) {
   return {
@@ -39,7 +49,7 @@ function setAttributeLookup() {
   setRowOpsDeps({ getAtt: (st, index) => st._atts[index] || null });
 }
 
-function installUiDeps(toasts = []) {
+function installUiDeps(toasts = [], extra = {}) {
   setRowOpsDeps({
     closeAllMenus() {},
     getAtt: (st, index) => st._atts[index] || null,
@@ -55,6 +65,7 @@ function installUiDeps(toasts = []) {
     updateSelectSupplementaryOnSave() {},
     getColumnOptions() { return {}; },
     isMultiBehavior() { return false; },
+    ...extra,
   });
 }
 
@@ -285,4 +296,264 @@ test('copy asks for replacement values when a declared composite key collides', 
   assert.equal(st.relation.items.length, 2);
   assert.deepEqual(st.relation.items[1], [-1, 'en', 'copy-record', 'SHARED']);
   document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+});
+
+const waitFocus = () => new Promise((resolve) => setTimeout(resolve, 65));
+
+test('New Fast fallback selects first plain-text column plus up to two editable scalar columns and excludes non-scalar/readonly/hidden/audit/derived/container/non-editable-lookup columns', () => {
+  setAttributeLookup();
+  const st = makeState([
+    { name: 'id', type: 'id' },
+    { name: 'calc', type: 'derived' },
+    { name: 'ro_col', type: 'string', att: { readonly: true } },
+    { name: 'hidden_col', type: 'string', att: { visible_in_new: false } },
+    { name: 'audit_col', type: 'created_by' },
+    { name: 'grp', type: 'group' },
+    { name: 'lkp_ro', type: 'lookup', att: { attribute_kind: ['lookup'], lookup: { path: 'a.b', editable: false } } },
+    { name: 'rel_col', type: 'relation' },
+    { name: 'file_col', type: 'file' },
+    { name: 'bundle_col', type: 'bundle' },
+    { name: 'multi_col', type: 'multi_string' },
+    { name: 'num1', type: 'int' },
+    { name: 'date1', type: 'date' },
+    { name: 'string1', type: 'string' },
+    { name: 'bool1', type: 'boolean' },
+    { name: 'float1', type: 'float' },
+  ]);
+  // First plain-text is index 13 (string1), plus first two other editable scalars: 11 (num1) and 12 (date1).
+  assert.deepEqual([...getNewFastColumnIndices(st)].sort((a, b) => a - b), [11, 12, 13]);
+
+  // Relation with only non-text editable scalars picks up to 3 editable scalars.
+  const scalarsOnly = makeState([
+    { name: 'id', type: 'id' },
+    { name: 'n1', type: 'int' },
+    { name: 'd1', type: 'date' },
+    { name: 'b1', type: 'boolean' },
+    { name: 'f1', type: 'float' },
+  ]);
+  assert.deepEqual([...getNewFastColumnIndices(scalarsOnly)], [1, 2, 3]);
+
+  // Relation with zero eligible quick-entry fields returns empty set.
+  const noneEligible = makeState([
+    { name: 'id', type: 'id' },
+    { name: 'attachments', type: 'file' },
+    { name: 'links', type: 'relation' },
+    { name: 'computed', type: 'derived' },
+    { name: 'locked', type: 'string', att: { readonly: true } },
+  ]);
+  assert.deepEqual([...getNewFastColumnIndices(noneEligible)], []);
+});
+
+test('New Fast shows inline notice and Open Full Form button when no quick fields are eligible and syncs footer toggle', async () => {
+  const toasts = [];
+  installUiDeps(toasts);
+  const st = uiState([
+    { name: 'id', type: 'id' },
+    { name: 'attachments', type: 'file' },
+    { name: 'links', type: 'relation' },
+  ]);
+
+  showRowNewDialog(st, -1, 'new-fast');
+  await waitFocus();
+
+  const content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  const footer = document.querySelector('.filter-dialog-footer');
+  const notice = content.querySelector('[data-testid="new-fast-empty-notice"]');
+  const openFullBtn = content.querySelector('[data-testid="button-new-fast-open-full-form"]');
+  const toggleBtn = footer.querySelector('.toggle-new-fast-fields');
+
+  assert.ok(notice, 'inline notice is rendered when 0 quick fields are eligible');
+  assert.ok(openFullBtn, 'Open full form button is rendered inside notice');
+  assert.equal(toggleBtn.textContent, 'relation.dialog.show_all_fields');
+  assert.equal(document.activeElement, openFullBtn, 'initial focus lands on Open full form button');
+
+  openFullBtn.click();
+  assert.equal(content.querySelector('[data-testid="new-fast-empty-notice"]'), null, 'notice is removed after expanding');
+  assert.equal(content.querySelectorAll('.new-fast-field-hidden').length, 0, 'all fields are revealed');
+  assert.equal(toggleBtn.textContent, 'relation.dialog.show_fewer_fields', 'footer toggle stays synchronized');
+
+  toggleBtn.click();
+  assert.ok(content.querySelector('[data-testid="new-fast-empty-notice"]'), 'notice returns when collapsed back');
+  assert.equal(toggleBtn.textContent, 'relation.dialog.show_all_fields');
+
+  document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+});
+
+test('New Fast blocks accidental empty-row creation on Guardar and Gravar e Novo with error toast and focuses first visible input', async () => {
+  const toasts = [];
+  installUiDeps(toasts);
+  const st = uiState([
+    { name: 'id', type: 'id' },
+    { name: 'string1', type: 'string' },
+    { name: 'int1', type: 'int' },
+  ]);
+
+  showRowNewDialog(st, -1, 'new-fast');
+  await waitFocus();
+
+  const content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  const footer = document.querySelector('.filter-dialog-footer');
+  const stringInput = content.querySelector('[data-col="1"]');
+
+  footer.querySelector('.save-record').click();
+  assert.equal(st.relation.items.length, 0, 'Guardar blocks empty row in new-fast');
+  assert.equal(toasts.filter((item) => item.type === 'error' && item.message === 'relation.dialog.new_fast_empty_error').length, 1);
+  assert.equal(document.activeElement, stringInput, 'first visible editable input receives focus');
+
+  footer.querySelector('.save-and-new').click();
+  assert.equal(st.relation.items.length, 0, 'Gravar e Novo blocks empty row in new-fast');
+  assert.equal(toasts.filter((item) => item.type === 'error' && item.message === 'relation.dialog.new_fast_empty_error').length, 2);
+  assert.equal(document.activeElement, stringInput);
+
+  stringInput.value = 'Filled';
+  footer.querySelector('.save-record').click();
+  assert.equal(st.relation.items.length, 1, 'non-empty value allows saving');
+  assert.equal(st.relation.items[0][1], 'Filled');
+  document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+});
+
+test('New Fast preserves edits and manages focus on initial open, Show all, and Show fewer', async () => {
+  const toasts = [];
+  installUiDeps(toasts);
+  const st = uiState([
+    { name: 'id', type: 'id' },
+    { name: 'hidden_first', type: 'string' },
+    { name: 'name', type: 'string', att: { attribute_kind: ['text'], mandatory: true } },
+    { name: 'extra_note', type: 'string' },
+  ]);
+
+  showRowNewDialog(st, -1, 'new-fast');
+  await waitFocus();
+
+  const content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  const footer = document.querySelector('.filter-dialog-footer');
+  const hiddenFirstInput = content.querySelector('[data-col="1"]');
+  const nameInput = content.querySelector('[data-col="2"]');
+  const toggleBtn = footer.querySelector('.toggle-new-fast-fields');
+
+  assert.equal(content.querySelector('[data-field-col="1"]').classList.contains('new-fast-field-hidden'), true);
+  assert.equal(document.activeElement, nameInput, 'initial focus skips .new-fast-field-hidden fields');
+
+  nameInput.value = 'Preserved Name';
+  toggleBtn.click();
+  assert.equal(nameInput.value, 'Preserved Name', 'Show all preserves entered edits');
+  assert.equal(document.activeElement, hiddenFirstInput, 'Show all moves focus to first newly revealed editable field');
+
+  hiddenFirstInput.value = 'Extra Edit';
+  toggleBtn.click();
+  assert.equal(nameInput.value, 'Preserved Name', 'Show fewer preserves edits on visible field');
+  assert.equal(hiddenFirstInput.value, 'Extra Edit', 'Show fewer preserves edits on hidden field');
+  assert.equal(document.activeElement, nameInput, 'collapsing moves focus back to a visible field when focused field becomes hidden');
+
+  document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+});
+
+test('id column renders read-only (no editable input) in New Fast for both vertical and horizontal label layouts', async () => {
+  installUiDeps();
+  for (const topDown of [true, false]) {
+    const st = uiState([
+      { name: 'id', type: 'id' },
+      { name: 'string1', type: 'string' },
+    ]);
+    st.rel_options.label_field_top_down = topDown;
+    st.relation.rel_options.label_field_top_down = topDown;
+
+    showRowNewDialog(st, -1, 'new-fast');
+    await waitFocus();
+
+    const content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+    const idField = content.querySelector('[data-field-col="0"]');
+    assert.ok(idField, `id field renders in ${topDown ? 'vertical' : 'horizontal'} layout`);
+    assert.equal(idField.querySelector('input, textarea, select'), null, `id has no editable input in ${topDown ? 'vertical' : 'horizontal'} layout`);
+    assert.ok(idField.querySelector('.row-field-value-id'), `id renders read-only value span in ${topDown ? 'vertical' : 'horizontal'} layout`);
+
+    document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+  }
+});
+
+test('T1-shaped schema (string1) opens Novo Rápido from global menu (0 and 2 rows) and first row line menu with Guardar, Gravar e Novo, and Fechar', async () => {
+  const prevT = window.t;
+  const prevTf = window.tf;
+  const ptT = (key) => RELATION_TRANSLATIONS[key]?.pt || key;
+  window.t = ptT;
+  window.tf = ptT;
+
+  try {
+    const toasts = [];
+    installUiDeps(toasts, {
+      isCardinalityMaxReached: () => false,
+      getHighlightedRow: () => null,
+      getSelectedRows: () => new Set(),
+    });
+    setAdvancedSearchDeps({
+      t: ptT,
+      tf: ptT,
+      handleRowOperation,
+      isCardinalityMaxReached: () => false,
+      getHighlightedRow: () => null,
+    });
+
+    const makeT1 = (items) => {
+      const st = uiState([
+        { name: 'id', type: 'id' },
+        { name: 'string1', type: 'string' },
+      ], items);
+      st.relation.name = 'T1';
+      st.rel_options.general_line_options = ['New', 'New Fast'];
+      st.rel_options.general_always_visible_options = ['New', 'New Fast'];
+      return st;
+    };
+
+    const verifyDialog = (label) => {
+      const content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+      const footer = document.querySelector('.filter-dialog-footer');
+      assert.ok(content, `${label}: dialog body rendered`);
+      const string1Field = content.querySelector('[data-field-col="1"]');
+      assert.ok(string1Field, `${label}: string1 field exists`);
+      assert.equal(string1Field.classList.contains('new-fast-field-hidden'), false, `${label}: string1 is visible`);
+      const string1Input = string1Field.querySelector('input[data-col="1"]');
+      assert.ok(string1Input, `${label}: string1 input is editable`);
+      assert.equal(footer.querySelector('.save-record')?.textContent.trim(), 'Guardar', `${label}: Guardar button`);
+      assert.equal(footer.querySelector('.save-and-new')?.textContent.trim(), 'Gravar e Novo', `${label}: Gravar e Novo button`);
+      assert.equal(footer.querySelector('.close-popup')?.textContent.trim(), 'Fechar', `${label}: Fechar button`);
+      document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+    };
+
+    // 1) Global menu with 0 rows
+    const stEmpty = makeT1([]);
+    handleAlwaysVisibleAction(stEmpty, 'new-fast-row');
+    await waitFocus();
+    verifyDialog('global menu (0 rows)');
+
+    // 2) Global menu with 2 rows
+    const stTwo = makeT1([[1, 'alpha'], [2, 'beta']]);
+    handleAlwaysVisibleAction(stTwo, 'new-fast-row');
+    await waitFocus();
+    verifyDialog('global menu (2 rows)');
+
+    // 3) First row's line menu
+    showRowOperationsMenu(0, 10, 10, stTwo);
+    const menuItem = document.querySelector('.row-ops-menu [data-action="new-fast-row"]');
+    assert.ok(menuItem, 'first row menu includes new-fast-row');
+    menuItem.click();
+    await waitFocus();
+    verifyDialog('first row line menu');
+  } finally {
+    window.t = prevT;
+    window.tf = prevTf;
+  }
+});
+
+test('all new Novo Rápido translation keys exist in all six languages', () => {
+  const langs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+  for (const key of [
+    'relation.dialog.new_fast_no_fields',
+    'relation.dialog.open_full_form',
+    'relation.dialog.new_fast_empty_error',
+  ]) {
+    assert.ok(RELATION_TRANSLATIONS[key], `${key} exists`);
+    for (const lang of langs) {
+      assert.ok(typeof RELATION_TRANSLATIONS[key][lang] === 'string' && RELATION_TRANSLATIONS[key][lang].trim().length > 0, `${key}.${lang} is non-empty`);
+    }
+  }
 });
