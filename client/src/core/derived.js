@@ -117,7 +117,17 @@ export function validateDerivedConfig(cfg, opts = {}) {
   const errors = [];
   if (!cfg || typeof cfg !== 'object') return { valid: true, errors };
 
-  if (cfg.mode === 'function') {
+  if (cfg.mode === 'spreadsheet') {
+    const raw = String(cfg.formula || '').trim();
+    if (!raw || raw === '=') {
+      errors.push({ field: 'formula', code: 'empty', message: 'empty' });
+    } else if (_deps.validateSpreadsheetFormula) {
+      const ssRes = _deps.validateSpreadsheetFormula(opts.st || null, cfg, opts);
+      if (ssRes && !ssRes.valid && Array.isArray(ssRes.errors)) {
+        for (const err of ssRes.errors) errors.push({ ...err, field: 'formula' });
+      }
+    }
+  } else if (cfg.mode === 'function') {
     const body = String(cfg.fn || '').trim();
     if (!body) {
       errors.push({ field: 'fn', message: 'empty' });
@@ -452,6 +462,7 @@ export function previewDerivedCell(st, colIdx, cfg, rowIdx = 0) {
  */
 export function clearDerivedCache(st) {
   if (st && st._derivedCache) st._derivedCache.clear();
+  if (st && st._ssParserCache) st._ssParserCache = null;
 }
 
 /**

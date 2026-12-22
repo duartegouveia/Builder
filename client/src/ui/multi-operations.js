@@ -528,7 +528,8 @@ function isProtectedBatchColumn(st, colIdx) {
   const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
   return st.columnTypes[colIdx] === 'id' || st.columnTypes[colIdx] === 'relation' ||
     st.columnTypes[colIdx] === 'lookup' || st.columnTypes[colIdx] === 'derived' ||
-    isAuditAtt(att) || !!(att && (att.readonly || att.derived || att.formula || att.expression));
+    isAuditAtt(att) || !!(att && (att.readonly || att.derived || att.formula || att.expression ||
+      (Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived'))));
 }
 
 function collectMultiEditDrafts(container, st, checkedIndices, drafts, inputErrors) {
@@ -800,8 +801,13 @@ export function showMultiEditDialog(st) {
       checkedIndices.forEach((rowIdx) => {
         const original = st.relation.items[rowIdx];
         const candidate = validation.stagedItems[rowIdx];
-        candidate.forEach((value, colIdx) => { original[colIdx] = cloneMergeValue(value); });
+        candidate.forEach((value, colIdx) => {
+          if (isProtectedBatchColumn(st, colIdx)) return;
+          original[colIdx] = cloneMergeValue(value);
+        });
       });
+      if (typeof deps.clearDerivedCache === 'function') deps.clearDerivedCache(st);
+      if (st._ssParserCache) st._ssParserCache = null;
       renderTable(st);
       outputRelationState(st);
       showToast(tf('relation.toast.records_saved', {count: checkedIndices.length}), 'success');
@@ -907,6 +913,11 @@ export function showGroupEditDialog(st) {
       const selectedFields = [...body.querySelectorAll('.ge-field-mode')]
         .filter((field) => field.value !== 'keep');
       if (selectedFields.length === 0) { showToast(t('relation.toast.no_field_selected'), 'warning'); return; }
+      const blockedProtected = selectedFields.some((fieldMode) => isProtectedBatchColumn(st, Number(fieldMode.dataset.col)));
+      if (blockedProtected) {
+        showToast(t('relation.spreadsheet.readonly_derived'), 'error');
+        return;
+      }
       const inputErrors = new Map();
       const values = new Map();
       selectedFields.forEach((fieldMode) => {
@@ -938,8 +949,13 @@ export function showGroupEditDialog(st) {
       }
       checkedIndices.forEach((rowIdx) => {
         const original = st.relation.items[rowIdx];
-        validation.stagedItems[rowIdx].forEach((value, colIdx) => { original[colIdx] = cloneMergeValue(value); });
+        validation.stagedItems[rowIdx].forEach((value, colIdx) => {
+          if (isProtectedBatchColumn(st, colIdx)) return;
+          original[colIdx] = cloneMergeValue(value);
+        });
       });
+      if (typeof deps.clearDerivedCache === 'function') deps.clearDerivedCache(st);
+      if (st._ssParserCache) st._ssParserCache = null;
       renderTable(st);
       outputRelationState(st);
       showToast(tf('relation.toast.fields_updated', {fields: selectedFields.length, records: checkedIndices.length}), 'success');
@@ -959,16 +975,27 @@ export function showGroupEditDialog(st) {
  * @returns {string} HTML string containing the histogram rows.
  */
 function buildFieldHistogram(st, checkedIndices, colIdx) {
-  const { escapeHtml, formatCellValue } = deps;
+  const { escapeHtml, formatCellValue, resolveDerivedCell } = deps;
   const counts = new Map();
+  const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
+  const isDerivedCol = st.columnTypes[colIdx] === 'derived' ||
+    !!(att && Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived'));
   checkedIndices.forEach(idx => {
-    const val = st.relation.items[idx][colIdx];
+    let val = st.relation.items[idx][colIdx];
+    let displayType = st.columnTypes[colIdx];
+    if (isDerivedCol && typeof resolveDerivedCell === 'function') {
+      const resolved = resolveDerivedCell(st, idx, colIdx);
+      if (resolved) {
+        val = resolved.error ? ('⚠ ' + resolved.error) : resolved.value;
+        displayType = resolved.type || 'string';
+      }
+    }
     const key = val === null || val === undefined ? '(null)' :
       (typeof val === 'object' ? JSON.stringify(val) : String(val));
     const display = val === null || val === undefined
       ? '(null)'
       : (formatCellValue
-        ? formatCellValue(val, st.columnTypes[colIdx], st.columnNames[colIdx], st)
+        ? formatCellValue(val, displayType, st.columnNames[colIdx], st)
         : escapeHtml(String(val)));
     const entry = counts.get(key) || { display, count: 0 };
     entry.count++;

@@ -26,6 +26,7 @@ import {
   validateDerivedConfig,
   setDerivedDeps,
 } from '../client/src/core/derived.js';
+import { validateSpreadsheetFormula } from '../client/src/core/spreadsheet-engine.js';
 
 /* ------------------------------------------------------------------ *
  * Dependency injection.
@@ -41,6 +42,7 @@ setDerivedDeps({
     Orders: { columns: {}, items: [] },
     Customers: { columns: {}, items: [] },
   },
+  validateSpreadsheetFormula,
 });
 // Re-assert this file's module singletons before every test so another file's
 // top-level setDerivedDeps cannot bleed in when isolation is off.
@@ -50,6 +52,7 @@ beforeEach(() => {
       Orders: { columns: {}, items: [] },
       Customers: { columns: {}, items: [] },
     },
+    validateSpreadsheetFormula,
   });
 });
 
@@ -195,4 +198,28 @@ test('multiple problems are all reported together', () => {
 test('non-object config is treated as valid (nothing to validate)', () => {
   assert.equal(validateDerivedConfig(null).valid, true);
   assert.equal(validateDerivedConfig(undefined).valid, true);
+});
+
+/* ================================================================== *
+ * Spreadsheet mode — compile / formula checks
+ * ================================================================== */
+
+test('spreadsheet mode: empty formula is rejected', () => {
+  const res = validateDerivedConfig({ mode: 'spreadsheet', formula: '  ' });
+  assert.equal(res.valid, false);
+  const err = res.errors.find((e) => e.field === 'formula');
+  assert.ok(err);
+  assert.equal(err.code, 'empty');
+});
+
+test('spreadsheet mode: unparseable formula is rejected', () => {
+  const res = validateDerivedConfig({ mode: 'spreadsheet', formula: '=A1 +' });
+  assert.equal(res.valid, false);
+  assert.ok(res.errors.some((e) => e.field === 'formula'));
+});
+
+test('spreadsheet mode: valid formula passes', () => {
+  const res = validateDerivedConfig({ mode: 'spreadsheet', formula: '=A1*B1' });
+  assert.equal(res.valid, true);
+  assert.deepEqual(res.errors, []);
 });

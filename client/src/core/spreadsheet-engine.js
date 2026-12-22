@@ -28,6 +28,7 @@
  */
 
 import FormulaParser from 'fast-formula-parser';
+import { getRowId } from './utils.js';
 
 /** @private Injected dependency container. */
 let _deps = {};
@@ -300,7 +301,7 @@ function coerceValue(v) {
  * Builds the address model for a relation: the ordered row indices (current sort
  * order) and the column indices that own grid letters (visible, non-grouped).
  * @param {Object} st
- * @returns {{sheetName:string, orderedRowIdx:number[], letterCols:number[], colSig:string}}
+ * @returns {{sheetName:string, orderedRowIdx:number[], letterCols:number[], extraCols:number[], colSig:string}}
  */
 export function buildAddressModel(st) {
   const items = (st.relation && st.relation.items) || [];
@@ -312,12 +313,58 @@ export function buildAddressModel(st) {
   let vis = _deps.getVisibleColumnIndices ? _deps.getVisibleColumnIndices(st) : null;
   if (!Array.isArray(vis)) vis = (st.columnNames || []).map((_, i) => i);
   const letterCols = vis.filter((ci) => !grouped.includes(ci));
+  const letterSet = new Set(letterCols);
+  const extraCols = (st.columnNames || [])
+    .map((_, i) => i)
+    .filter((i) => !letterSet.has(i));
   return {
     sheetName: (st.relation && st.relation.name) || 'Sheet1',
     orderedRowIdx,
     letterCols,
-    colSig: letterCols.join(',')
+    extraCols,
+    colSig: letterCols.join(',') + '|' + extraCols.join(',')
   };
+}
+
+/**
+ * Clears the cached FormulaParser instance for a relation state.
+ * @param {Object} st
+ */
+export function clearSpreadsheetParserCache(st) {
+  if (st && st._ssParserCache) st._ssParserCache = null;
+}
+
+/**
+ * Rewrites bare column technical names (e.g. `preco * quantidade`) outside string
+ * literals to absolute A1 references for the current ordered row `R`.
+ * Function calls (followed by `(`), sheet qualifiers (`Sheet!A1`), boolean
+ * literals (`TRUE`/`FALSE`), and tokens not matching a column name are left untouched.
+ * @param {string} formula
+ * @param {string[]} columnNames
+ * @param {{letterCols:number[], extraCols?:number[]}} model
+ * @param {number} curRow - 1-based current ordered row.
+ * @returns {string}
+ */
+export function resolveColumnNameRefs(formula, columnNames, model, curRow) {
+  if (!Array.isArray(columnNames) || columnNames.length === 0 || !model) return formula;
+  const colToGridNum = new Map();
+  const letterCols = model.letterCols || [];
+  const extraCols = model.extraCols || [];
+  letterCols.forEach((colIdx, i) => {
+    const name = columnNames[colIdx];
+    if (name) colToGridNum.set(name, i + 1);
+  });
+  extraCols.forEach((colIdx, i) => {
+    const name = columnNames[colIdx];
+    if (name && !colToGridNum.has(name)) colToGridNum.set(name, letterCols.length + i + 1);
+  });
+  if (colToGridNum.size === 0) return formula;
+  const re = /(?<![A-Za-z0-9_$!.#])([A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*)(?!\s*\()(?![A-Za-z0-9_!])/g;
+  return replaceOutsideStrings(formula, re, (full, ident) => {
+    const gridCol = colToGridNum.get(ident);
+    if (!gridCol) return full;
+    return cellToA1(curRow, gridCol, true, true);
+  });
 }
 
 /**
@@ -348,7 +395,10 @@ function localCellValue(st, relRowIdx, relColIdx) {
 function resolveCell(st, model, sheet, row, col) {
   if (!sheet || sheet === model.sheetName) {
     const relRowIdx = model.orderedRowIdx[row - 1];
-    const relColIdx = model.letterCols[col - 1];
+    let relColIdx = model.letterCols[col - 1];
+    if (relColIdx === undefined && Array.isArray(model.extraCols) && col > model.letterCols.length) {
+      relColIdx = model.extraCols[col - model.letterCols.length - 1];
+    }
     if (relRowIdx === undefined || relColIdx === undefined) return null;
     return localCellValue(st, relRowIdx, relColIdx);
   }
@@ -550,6 +600,7 @@ export function evaluateSpreadsheet(st, rowIdx, colIdx, cfg) {
     f = normalizeFunctionNames(f);
     f = convertLCToA1(f, R, C);
     f = adjustRelativeRows(f, R - 1);
+    f = resolveColumnNameRefs(f, st.columnNames || [], model, R);
     let val = parser.parse(f, { sheet: model.sheetName, row: R, col: C });
     if (isFormulaError(val)) return { value: val._error, type, options, error: null };
     if (val && typeof val === 'object' && 'result' in val) val = val.result;
@@ -600,4 +651,465 @@ export function getCellValue(st, rowIdx, colIdx) {
 export function pageRowOffset(pageSize, currentPage) {
   const n = (typeof pageSize === 'number' && isFinite(pageSize)) ? pageSize : 0;
   return n > 0 ? (Math.max(1, currentPage) - 1) * n : 0;
+}
+
+// ---------------------------------------------------------------------------
+// Non-mutating validation & preview for spreadsheet formula columns.
+// ---------------------------------------------------------------------------
+
+/** @private Builds a virtual address model for a draft or edited column without mutating `st`. */
+function buildVirtualValidationContext(st, opts = {}) {
+  const baseNames = Array.isArray(st?.columnNames) ? st.columnNames.slice() : [];
+  const baseModel = st ? buildAddressModel(st) : {
+    sheetName: 'Sheet1', orderedRowIdx: [], letterCols: [], extraCols: [], colSig: ''
+  };
+  const isNew = !(Number.isInteger(opts.targetColIdx) && opts.targetColIdx >= 0 && opts.targetColIdx < baseNames.length);
+  const targetColIdx = isNew ? baseNames.length : opts.targetColIdx;
+  const targetColName = String(opts.targetColName || (!isNew ? baseNames[targetColIdx] : '') || '').trim();
+  const columnNames = isNew ? [...baseNames, targetColName || '__draft__'] : baseNames;
+  const letterCols = baseModel.letterCols.slice();
+  const extraCols = (baseModel.extraCols || []).slice();
+
+  if (isNew) {
+    const after = opts.insertAfterColName;
+    if (after === '__start__') {
+      letterCols.unshift(targetColIdx);
+    } else if (after && after !== '__end__') {
+      const anchorRelIdx = baseNames.indexOf(after);
+      const anchorPos = anchorRelIdx >= 0 ? letterCols.indexOf(anchorRelIdx) : -1;
+      if (anchorPos >= 0) letterCols.splice(anchorPos + 1, 0, targetColIdx);
+      else letterCols.push(targetColIdx);
+    } else {
+      letterCols.push(targetColIdx);
+    }
+  }
+
+  let targetC = letterCols.indexOf(targetColIdx) + 1;
+  if (targetC < 1) targetC = letterCols.length + 1;
+
+  return {
+    isNew,
+    targetColIdx,
+    targetColName,
+    targetC,
+    columnNames,
+    model: {
+      sheetName: baseModel.sheetName,
+      orderedRowIdx: baseModel.orderedRowIdx,
+      letterCols,
+      extraCols,
+      colSig: letterCols.join(',') + '|' + extraCols.join(',')
+    }
+  };
+}
+
+/**
+ * @private Extracts referenced local column indices and detects unknown references
+ * (out-of-bounds A1/L#C# coords, unknown field names, unknown external sheets).
+ */
+function inspectFormulaReferences(formulaBody, columnNames, model, curRow, curCol, allEntities) {
+  const deps = new Set();
+  const unknownRefs = [];
+  const seenUnknown = new Set();
+  const addUnknown = (ref) => {
+    const key = String(ref);
+    if (!seenUnknown.has(key)) {
+      seenUnknown.add(key);
+      unknownRefs.push(key);
+    }
+  };
+
+  const nameToColIdx = new Map();
+  columnNames.forEach((name, idx) => {
+    if (name) nameToColIdx.set(name, idx);
+  });
+
+  // 1. Cross-sheet references: SheetName!Ref or 'Sheet Name'!Ref
+  const sheetRe = /(?:'([^']+)'|([A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*))!/g;
+  replaceOutsideStrings(formulaBody, sheetRe, (full, quoted, bare) => {
+    const sheet = quoted || bare;
+    if (sheet && sheet !== model.sheetName && !(allEntities && allEntities[sheet])) {
+      addUnknown(sheet);
+    }
+    return full;
+  });
+
+  // 2. L#C# references (absolute and relative).
+  const lcRe = /(?<![A-Za-z0-9_$!])L(\[-?\d+\]|\d+)C(\[-?\d+\]|\d+)(?![A-Za-z0-9_])/gi;
+  const afterLC = replaceOutsideStrings(formulaBody, lcRe, (full, rowTok, colTok) => {
+    const row = resolveLCPart(rowTok, curRow);
+    const col = resolveLCPart(colTok, curCol);
+    if (!(row >= 1) || !(col >= 1) || col > model.letterCols.length) {
+      addUnknown(full);
+      return full;
+    }
+    deps.add(model.letterCols[col - 1]);
+    return cellToA1(row, col, true, true);
+  });
+
+  // 3. A1 ranges (e.g. A1:C1) — add all columns in the span and check bounds.
+  const rangeRe = /(?<![A-Za-z0-9_$!])(\$?[A-Za-z]{1,3}\$?\d+):(\$?[A-Za-z]{1,3}\$?\d+)(?![A-Za-z0-9_(])/g;
+  replaceOutsideStrings(afterLC, rangeRe, (full, fromTok, toTok) => {
+    const a = parseA1Ref(fromTok);
+    const b = parseA1Ref(toTok);
+    if (!a || !b) return full;
+    const cLo = Math.min(a.col, b.col);
+    const cHi = Math.max(a.col, b.col);
+    const rLo = Math.min(a.row, b.row);
+    if (rLo < 1 || cLo < 1 || cHi > model.letterCols.length) {
+      addUnknown(full);
+    } else {
+      for (let c = cLo; c <= cHi; c++) deps.add(model.letterCols[c - 1]);
+    }
+    return full;
+  });
+
+  // 4. Individual A1 references (not cross-sheet) and bare field identifiers.
+  const identRe = /(?<![A-Za-z0-9_$!.#])(\$?[A-Za-z_À-ÿ][A-Za-z0-9_$À-ÿ]*)(?!\s*\()(?![A-Za-z0-9_!])/g;
+  replaceOutsideStrings(afterLC, identRe, (full, tok) => {
+    if (nameToColIdx.has(tok)) {
+      deps.add(nameToColIdx.get(tok));
+      return full;
+    }
+    const upper = tok.toUpperCase();
+    if (upper === 'TRUE' || upper === 'FALSE') return full;
+    const a1 = parseA1Ref(tok);
+    if (a1) {
+      if (a1.row < 1 || a1.col < 1 || a1.col > model.letterCols.length) {
+        addUnknown(tok);
+      } else {
+        deps.add(model.letterCols[a1.col - 1]);
+      }
+      return full;
+    }
+    addUnknown(tok);
+    return full;
+  });
+
+  return { deps, unknownRefs };
+}
+
+/**
+ * @private Collects direct local column dependencies for an existing derived column
+ * (supports spreadsheet, expression, and function modes) for indirect cycle detection.
+ */
+function getExistingColumnDeps(st, colIdx, vctx, allEntities) {
+  const att = (st && Array.isArray(st.columnAtts) && st.columnAtts[colIdx]) ||
+    (st?.relation?.columns && st.relation.columns[vctx.columnNames[colIdx]]) || null;
+  if (!att || typeof att !== 'object') return new Set();
+  const isDerived = Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived');
+  if (!isDerived || !att.derived || typeof att.derived !== 'object') return new Set();
+  const d = att.derived;
+  const out = new Set();
+  if (d.dependencies && Array.isArray(d.dependencies.atts)) {
+    for (const a of d.dependencies.atts) {
+      const idx = vctx.columnNames.indexOf(a);
+      if (idx >= 0) out.add(idx);
+    }
+  }
+  if (d.mode === 'spreadsheet' && d.formula) {
+    const raw = String(d.formula).trim();
+    const body = normalizeFunctionNames(raw[0] === '=' ? raw.slice(1) : raw);
+    let c = vctx.model.letterCols.indexOf(colIdx) + 1;
+    if (c < 1) c = vctx.model.letterCols.length + 1;
+    const { deps } = inspectFormulaReferences(body, vctx.columnNames, vctx.model, 1, c, allEntities);
+    deps.forEach((i) => out.add(i));
+  } else if (d.mode === 'expression' && d.expression) {
+    const expr = String(d.expression);
+    vctx.columnNames.forEach((name, idx) => {
+      if (!name) return;
+      const re = new RegExp(`(?<![A-Za-z0-9_$])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_$])`);
+      if (re.test(expr)) out.add(idx);
+    });
+  }
+  return out;
+}
+
+/**
+ * @private Detects direct or indirect dependency cycles starting from `targetColIdx`.
+ * Returns the cycle path as column names when found, or null when acyclic.
+ */
+function findDependencyCycle(st, targetColIdx, directDeps, vctx, allEntities) {
+  const labelOf = (idx) => vctx.columnNames[idx] || ('#' + (idx + 1));
+  if (directDeps.has(targetColIdx)) {
+    return [labelOf(targetColIdx), labelOf(targetColIdx)];
+  }
+  const visited = new Set();
+  const stack = [targetColIdx];
+
+  const dfs = (curIdx) => {
+    if (curIdx === targetColIdx) return stack.map(labelOf);
+    if (visited.has(curIdx)) return null;
+    visited.add(curIdx);
+    stack.push(curIdx);
+    const nextDeps = getExistingColumnDeps(st, curIdx, vctx, allEntities);
+    for (const dep of nextDeps) {
+      if (dep === targetColIdx) {
+        return [...stack.map(labelOf), labelOf(targetColIdx)];
+      }
+      const found = dfs(dep);
+      if (found) return found;
+    }
+    stack.pop();
+    return null;
+  };
+
+  for (const dep of directDeps) {
+    const found = dfs(dep);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * Validates a spreadsheet derived formula WITHOUT mutating `st`, reusing the
+ * existing fast-formula-parser engine. Rejects empty formulas, nonexistent
+ * references (columns, A1/L#C# bounds, external sheets), direct/indirect cycles,
+ * syntax errors, and per-row calculation errors (identifying record & field).
+ * Also computes a live preview for up to `opts.previewLimit` (default 3) records.
+ *
+ * @param {Object|null} st - Relation state (read-only; may be null for syntax-only check).
+ * @param {Object} cfg - Working derived config `{ mode:'spreadsheet', formula, type, options }`.
+ * @param {Object} [opts] - `{ targetColIdx?, targetColName?, insertAfterColName?, fieldLabel?, previewLimit? }`.
+ * @returns {{ valid: boolean, errors: Array<Object>, previewRows: Array<Object> }}
+ */
+export function validateSpreadsheetFormula(st, cfg, opts = {}) {
+  const type = (cfg && cfg.type) || 'number';
+  const raw = String((cfg && cfg.formula) || '').trim();
+  const previewLimit = Number.isInteger(opts.previewLimit) && opts.previewLimit >= 0 ? opts.previewLimit : 3;
+
+  if (!raw || raw === '=') {
+    return { valid: false, errors: [{ code: 'empty', field: 'formula', message: 'empty' }], previewRows: [] };
+  }
+
+  const body = normalizeFunctionNames(raw[0] === '=' ? raw.slice(1) : raw);
+
+  // Syntax-only mode when called without a relation state (e.g. standalone config validation).
+  if (!st || !st.relation) {
+    try {
+      const dummy = new FormulaParser({
+        functions: getCustomFunctions(),
+        onCell: () => 1,
+        onRange: () => [[1]]
+      });
+      const f = convertLCToA1(body, 1, 1);
+      dummy.parse(f, { sheet: 'Sheet1', row: 1, col: 1 });
+      return { valid: true, errors: [], previewRows: [] };
+    } catch (e) {
+      return {
+        valid: false,
+        errors: [{ code: 'syntax', field: 'formula', message: (e && e.message) ? e.message : String(e) }],
+        previewRows: []
+      };
+    }
+  }
+
+  const allEntities = _deps.getAllEntities ? (_deps.getAllEntities() || {}) : {};
+  const vctx = buildVirtualValidationContext(st, opts);
+  const fieldName = vctx.targetColName || 'formula';
+  const fieldLabel = opts.fieldLabel || fieldName;
+
+  // 1. Static reference check & dependency extraction.
+  const { deps, unknownRefs } = inspectFormulaReferences(
+    body, vctx.columnNames, vctx.model, 1, vctx.targetC, allEntities
+  );
+  if (unknownRefs.length > 0) {
+    return {
+      valid: false,
+      errors: unknownRefs.map((ref) => ({
+        code: 'unknown_ref',
+        field: 'formula',
+        ref,
+        fieldName,
+        fieldLabel,
+        message: ref
+      })),
+      previewRows: []
+    };
+  }
+
+  // 2. Direct & indirect cycle check.
+  const cyclePath = findDependencyCycle(st, vctx.targetColIdx, deps, vctx, allEntities);
+  if (cyclePath) {
+    return {
+      valid: false,
+      errors: [{
+        code: 'cycle',
+        field: 'formula',
+        path: cyclePath,
+        fieldName,
+        fieldLabel,
+        message: cyclePath.join(' → ')
+      }],
+      previewRows: []
+    };
+  }
+
+  // 3. Parse & evaluate using the real FormulaParser against a non-mutating virtual model.
+  const items = Array.isArray(st.relation.items) ? st.relation.items : [];
+  const ordered = vctx.model.orderedRowIdx;
+  const evalParser = new FormulaParser({
+    functions: getCustomFunctions(),
+    onCell: (ref) => {
+      if (!ref.sheet || ref.sheet === vctx.model.sheetName) {
+        const relRowIdx = ordered[ref.row - 1];
+        let relColIdx = vctx.model.letterCols[ref.col - 1];
+        if (relColIdx === undefined && ref.col > vctx.model.letterCols.length) {
+          relColIdx = vctx.model.extraCols[ref.col - vctx.model.letterCols.length - 1];
+        }
+        if (relRowIdx === undefined || relColIdx === undefined) return null;
+        if (relColIdx === vctx.targetColIdx) return null;
+        return localCellValue(st, relRowIdx, relColIdx);
+      }
+      return resolveCell(st, vctx.model, ref.sheet, ref.row, ref.col);
+    },
+    onRange: (ref) => {
+      const out = [];
+      for (let r = ref.from.row; r <= ref.to.row; r++) {
+        const line = [];
+        for (let c = ref.from.col; c <= ref.to.col; c++) {
+          let v;
+          if (!ref.sheet || ref.sheet === vctx.model.sheetName) {
+            const relRowIdx = ordered[r - 1];
+            let relColIdx = vctx.model.letterCols[c - 1];
+            if (relColIdx === undefined && c > vctx.model.letterCols.length) {
+              relColIdx = vctx.model.extraCols[c - vctx.model.letterCols.length - 1];
+            }
+            v = (relRowIdx === undefined || relColIdx === undefined || relColIdx === vctx.targetColIdx)
+              ? null
+              : localCellValue(st, relRowIdx, relColIdx);
+          } else {
+            v = resolveCell(st, vctx.model, ref.sheet, r, c);
+          }
+          line.push(v === null ? null : v);
+        }
+        out.push(line);
+      }
+      return out;
+    }
+  });
+
+  // Empty relation: run a syntax dry-run at (1, targetC).
+  if (ordered.length === 0) {
+    try {
+      let f = convertLCToA1(body, 1, vctx.targetC);
+      f = resolveColumnNameRefs(f, vctx.columnNames, vctx.model, 1);
+      evalParser.parse(f, { sheet: vctx.model.sheetName, row: 1, col: vctx.targetC });
+      return { valid: true, errors: [], previewRows: [] };
+    } catch (e) {
+      return {
+        valid: false,
+        errors: [{ code: 'syntax', field: 'formula', fieldName, fieldLabel, message: (e && e.message) ? e.message : String(e) }],
+        previewRows: []
+      };
+    }
+  }
+
+  const errors = [];
+  const previewRows = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const rowIdx = ordered[i];
+    const R = i + 1;
+    const row = items[rowIdx];
+    const recordId = row ? getRowId(st, row) : null;
+    try {
+      let f = convertLCToA1(body, R, vctx.targetC);
+      f = adjustRelativeRows(f, R - 1);
+      f = resolveColumnNameRefs(f, vctx.columnNames, vctx.model, R);
+      let val = evalParser.parse(f, { sheet: vctx.model.sheetName, row: R, col: vctx.targetC });
+      if (isFormulaError(val)) {
+        const errCode = val._error;
+        errors.push({
+          code: 'row_error',
+          field: 'formula',
+          rowIdx,
+          recordNumber: R,
+          recordId,
+          fieldName,
+          fieldLabel,
+          error: errCode,
+          message: errCode
+        });
+        if (previewRows.length < previewLimit) {
+          previewRows.push({ rowIdx, recordNumber: R, recordId, value: null, error: errCode, type });
+        }
+        continue;
+      }
+      if (val && typeof val === 'object' && 'result' in val) val = val.result;
+      if (previewRows.length < previewLimit) {
+        previewRows.push({ rowIdx, recordNumber: R, recordId, value: val, error: null, type });
+      }
+    } catch (e) {
+      const msg = (e && e.message) ? e.message : String(e);
+      // Parse / unimplemented-function errors fail identically on every row — report once.
+      if (/Error at position|not implemented|Expecting:/i.test(msg)) {
+        return {
+          valid: false,
+          errors: [{ code: 'syntax', field: 'formula', fieldName, fieldLabel, message: msg }],
+          previewRows: []
+        };
+      }
+      errors.push({
+        code: 'row_error',
+        field: 'formula',
+        rowIdx,
+        recordNumber: R,
+        recordId,
+        fieldName,
+        fieldLabel,
+        error: msg,
+        message: msg
+      });
+      if (previewRows.length < previewLimit) {
+        previewRows.push({ rowIdx, recordNumber: R, recordId, value: null, error: msg, type });
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors, previewRows };
+}
+
+/**
+ * Formats a structured error from {@link validateSpreadsheetFormula} into a
+ * localized, user-facing string (identifying record and field for row errors).
+ * @param {Object} err
+ * @param {function(string, string=):string} [tFn]
+ * @param {function(string, Object, string=):string} [tfFn]
+ * @returns {string}
+ */
+export function formatSpreadsheetFormulaError(err, tFn, tfFn) {
+  const tr = tFn || ((k, fb) => {
+    const fn = (typeof window !== 'undefined' && window.t) ? window.t : null;
+    const v = fn ? fn(k) : null;
+    return (v && v !== k) ? v : (fb || k);
+  });
+  const trf = tfFn || ((k, vars, fb) => {
+    const fn = (typeof window !== 'undefined' && window.tf) ? window.tf : null;
+    const v = fn ? fn(k, vars) : null;
+    if (v && v !== k) return v;
+    let out = fb || k;
+    if (vars) {
+      for (const [vk, vv] of Object.entries(vars)) out = out.replace(new RegExp('\\{' + vk + '\\}', 'g'), String(vv));
+    }
+    return out;
+  });
+  if (!err) return '';
+  if (err.code === 'empty') {
+    return tr('relation.spreadsheet.err_formula_empty', 'A fórmula não pode estar vazia');
+  }
+  if (err.code === 'unknown_ref') {
+    return trf('relation.spreadsheet.err_unknown_ref', { ref: err.ref || err.message }, 'Referência inexistente: {ref}');
+  }
+  if (err.code === 'cycle') {
+    return trf('relation.spreadsheet.err_cycle', { path: (err.path || []).join(' → ') || err.message }, 'Referência circular detetada: {path}');
+  }
+  if (err.code === 'row_error') {
+    const rec = err.recordId != null ? `#${err.recordId} (L${err.recordNumber})` : `L${err.recordNumber}`;
+    return trf(
+      'relation.spreadsheet.err_row_calc',
+      { record: rec, field: err.fieldLabel || err.fieldName || 'formula', error: err.error || err.message },
+      'Erro de cálculo no registo {record}, campo {field}: {error}'
+    );
+  }
+  return trf('relation.spreadsheet.err_formula_syntax', { msg: err.message || String(err) }, 'Fórmula inválida: {msg}');
 }

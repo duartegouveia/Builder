@@ -33,7 +33,7 @@ import { setCorrelationDeps, initCorrelationConfig, calculateCorrelation, analyz
 import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, calculateMatrix, initMultivariateView, updateMultivariateUI } from './views/matrix.js';
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
 import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isDerivedColumn, clearDerivedCache, canAuthorDerived } from './core/derived.js';
-import { setSpreadsheetEngineDeps, evaluateSpreadsheet, getCellAddress, buildAddressModel } from './core/spreadsheet-engine.js';
+import { setSpreadsheetEngineDeps, evaluateSpreadsheet, validateSpreadsheetFormula, getCellAddress, buildAddressModel } from './core/spreadsheet-engine.js';
 import { setConditionalDeps } from './core/conditional.js';
 import { setConditionalFormatDeps, matchesFormattingCondition } from './core/conditional-format.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
@@ -357,24 +357,40 @@ function insertColumnAfterInVisible(st, sourceColName, newColName) {
  * Adds a new per-column spreadsheet formula column to the relation. The column is a
  * derived att (`attribute_kind: ['derived']`, `derived.mode: 'spreadsheet'`) so it
  * is evaluated read-only by the unified derived path in BOTH the Table and
- * Spreadsheet views. The formula starts empty; the user fills it in via the formula
- * bar (which auto-propagates to every row).
+ * Spreadsheet views. Results remain dynamic and are never copied into row items.
  * @param {object} st - Relation state
- * @param {string} [afterColName] - When supplied (and visible), the new column is
- *   inserted immediately to the RIGHT of this column; otherwise it is appended at
- *   the end of the visible columns.
+ * @param {string|{name?:string,title?:string,type?:string,formula?:string,position?:string}} [specOrAfter]
+ *   Either a validated draft spec `{ name, title, type, formula, position }` or a
+ *   legacy `afterColName` string.
  * @returns {number} The index of the newly created column
  */
-function addFormulaColumn(st, afterColName) {
-  let base = 'formula';
-  let name = base;
-  let n = 1;
-  while (st.columnNames.includes(name)) { n += 1; name = base + '_' + n; }
+function addFormulaColumn(st, specOrAfter) {
+  const isSpec = specOrAfter && typeof specOrAfter === 'object';
+  const spec = isSpec ? specOrAfter : { position: specOrAfter };
+
+  let name = String(spec.name || '').trim();
+  if (!name || st.columnNames.includes(name)) {
+    const base = name || 'formula';
+    name = base;
+    let n = 1;
+    while (st.columnNames.includes(name)) { n += 1; name = base + '_' + n; }
+  }
+
+  const lang = (typeof window !== 'undefined' && window.currentLang) || 'pt';
+  const titleText = String(spec.title || '').trim();
+  const displayTitle = titleText
+    ? { [lang]: titleText, en: titleText, pt: titleText }
+    : { pt: 'Fórmula', en: 'Formula', es: 'Fórmula', fr: 'Formule', it: 'Formula', de: 'Formel' };
 
   st.relation.columns[name] = {
-    name: { pt: 'Fórmula', en: 'Formula', es: 'Fórmula', fr: 'Formule', it: 'Formula', de: 'Formel' },
+    name: displayTitle,
     attribute_kind: ['derived'],
-    derived: { mode: 'spreadsheet', formula: '', type: 'number', options: {} },
+    derived: {
+      mode: 'spreadsheet',
+      formula: String(spec.formula || '').trim(),
+      type: spec.type || 'number',
+      options: {}
+    },
     editable: false
   };
   if (Array.isArray(st.relation.items)) {
@@ -385,16 +401,36 @@ function addFormulaColumn(st, afterColName) {
   st.columnNames = resolved.names;
   st.columnTypes = resolved.types;
   st.columnAtts = resolved.atts;
+  buildColumnDependencies(st);
 
-  const vis = getVisibleColumnIndices(st).filter(i => st.columnNames[i] !== name);
-  let anchor;
-  if (afterColName && st.columnNames.includes(afterColName)) {
-    anchor = afterColName;
+  const pos = spec.position;
+  if (pos === '__start__') {
+    let cv = getColumnsVisible(st);
+    if (!cv) {
+      cv = {};
+      st.columnNames.forEach(col => { cv[col] = 0; });
+    }
+    const reordered = { [name]: 0 };
+    Object.entries(cv).forEach(([k, v]) => {
+      if (k !== name) reordered[k] = v;
+    });
+    setColumnsVisible(st, reordered);
+    logOperation(st, { op: 'columns_visible_reorder', source_column: '__start__', new_column: name });
   } else {
-    anchor = vis.length ? st.columnNames[vis[vis.length - 1]] : (st.columnNames[0] || name);
+    const vis = getVisibleColumnIndices(st).filter(i => st.columnNames[i] !== name);
+    let anchor;
+    if (pos && pos !== '__end__' && st.columnNames.includes(pos)) {
+      anchor = pos;
+    } else {
+      anchor = vis.length ? st.columnNames[vis[vis.length - 1]] : (st.columnNames[0] || name);
+    }
+    insertColumnAfterInVisible(st, anchor, name);
   }
-  insertColumnAfterInVisible(st, anchor, name);
+
+  clearDerivedCache(st);
   logOperation(st, { op: 'spreadsheet_add_formula_column', column_created: name });
+  if (typeof outputRelationState === 'function') outputRelationState(st);
+  if (typeof updateJsonOutput === 'function') updateJsonOutput(st);
   showToast(tf('relation.toast.column_created', { col: name }), 'success');
   return st.columnNames.indexOf(name);
 }
@@ -762,7 +798,8 @@ setDerivedDeps({
   resolveColumnKind: resolveColumnKind,
   checkPermission: checkPermission,
   getUiState: getUiState,
-  evaluateSpreadsheet: evaluateSpreadsheet
+  evaluateSpreadsheet: evaluateSpreadsheet,
+  validateSpreadsheetFormula: validateSpreadsheetFormula
 });
 
 setSpreadsheetEngineDeps({
@@ -973,7 +1010,8 @@ setMultiOpsDeps({
   getAtt: getAtt,
   getAttDisplayName: getAttDisplayName,
   resolveDerivedCell: resolveDerivedCell,
-  renderTable: renderTable,
+  clearDerivedCache: clearDerivedCache,
+  renderTable: (s) => renderActiveGrid(s),
   showToast: showToast,
   showConfirmDialog: showConfirmDialog,
   getSelectedRows: getSelectedRows,
@@ -1033,7 +1071,9 @@ setStructureDeps({
   resolveAttColumns: resolveAttColumns,
   buildColumnDependencies: buildColumnDependencies,
   updateJsonOutput: updateJsonOutput,
-  renderTable: renderTable,
+  renderTable: (s) => renderActiveGrid(s),
+  clearDerivedCache: clearDerivedCache,
+  outputRelationState: outputRelationState,
   showToast: showToast,
   showConfirmDialog: showConfirmDialog,
   buildObjectEditor: buildObjectEditor,
@@ -1421,9 +1461,10 @@ setTableDeps({
 import { setSpreadsheetDeps, renderSpreadsheet } from './views/spreadsheet.js';
 setSpreadsheetDeps({
   getVisibleColumnIndices, getAtt, getAttDisplayName, resolveDerivedCell, isDerivedColumn,
-  clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn,
+  clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn, canAuthorDerived,
   parseSpreadsheetCellValue, createSpreadsheetCellEditor, isAssociationAtt, isAuditAtt,
   evaluateRow, stampAuditFields, logOperation, syncAssociationDraftChanges,
+  buildColumnDependencies, outputRelationState, updateJsonOutput,
   getAllEntities: () => all_entities
 });
 

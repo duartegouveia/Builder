@@ -4,6 +4,7 @@ import { isContainerKind } from '../core/kind-registry.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
+import { isDerivedAtt, resolveDerivedCell, clearDerivedCache } from '../core/derived.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, getNextAssociationId } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
@@ -209,6 +210,14 @@ function getAtt(st, colIdx) {
   return _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
 }
 
+/** @function isDerivedField @description True when a column is a calculated (derived) attribute — always read-only. */
+function isDerivedField(st, colIdx) {
+  if (!st) return false;
+  if (st.columnTypes && st.columnTypes[colIdx] === 'derived') return true;
+  const att = getAtt(st, colIdx);
+  return isDerivedAtt(att);
+}
+
 /** @function getAttFullName @description Returns the full display name of an attribute (including i18n resolution). Falls back to raw column name. */
 function getAttFullName(st, colIdx) {
   return _deps.getAttFullName ? _deps.getAttFullName(st, colIdx) : (st.columnNames ? st.columnNames[colIdx] : '');
@@ -336,6 +345,7 @@ const _LIVE_VALIDATION_SKIP_TYPES = new Set([
  * Returns `undefined` when the field input is not present.
  */
 export function readLiveFieldValue(container, st, colIdx, rowIdx) {
+  if (isDerivedField(st, colIdx)) return undefined;
   const type = st.columnTypes ? st.columnTypes[colIdx] : null;
   if (type === 'credit_card') {
     const f = container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
@@ -418,6 +428,7 @@ export function readLiveFieldValue(container, st, colIdx, rowIdx) {
  * @returns {{value:*}|{error:string}} A typed value, or a blocking parse error.
  */
 export function readMergeFieldValue(container, st, row, colIdx) {
+  if (isDerivedField(st, colIdx)) return { value: row ? row[colIdx] : null };
   const type = st.columnTypes ? st.columnTypes[colIdx] : null;
   const att = getAtt(st, colIdx);
   const selector = `[data-merge-editor="true"][data-col="${colIdx}"]`;
@@ -1700,6 +1711,44 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
         html += `</div>`;
         html += `</div>`;
       }
+    }
+  } else if (isDerivedField(st, colIdx)) {
+    const rowIdx = st.relation && Array.isArray(st.relation.items) ? st.relation.items.indexOf(row) : -1;
+    const resolved = rowIdx >= 0 ? resolveDerivedCell(st, rowIdx, colIdx) : null;
+    const resolvedType = (resolved && resolved.type) || (att && att.derived && att.derived.type) || 'string';
+    const readonlyReason = t('relation.spreadsheet.readonly_derived');
+    const prefixHtml = fieldPrefix ? `<span class="att-prefix">${escapeHtml(fieldPrefix)}</span>` : '';
+    const suffixHtml = fieldSuffix ? `<span class="att-suffix">${escapeHtml(fieldSuffix)}</span>` : '';
+    let valueHtml = '—';
+    if (resolved) {
+      if (resolved.error) {
+        valueHtml = `<span class="derived-error-value" title="${escapeHtml(String(resolved.error))}">⚠ ${escapeHtml(String(resolved.error))}</span>`;
+      } else if (resolved.value !== null && resolved.value !== undefined) {
+        valueHtml = formatValueForViewDisplay(resolved.value, resolvedType, st, colIdx);
+      }
+    }
+    if (useTopDown) {
+      html += `<div class="row-field row-field-derived row-field-top-down${attClasses}${widthClass}" data-field-col="${colIdx}" data-derived-col="${colIdx}" data-readonly-reason="${escapeHtml(readonlyReason)}">`;
+      if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
+      html += `<div class="row-field-input-row">`;
+      html += prefixHtml;
+      html += `<span class="row-field-value row-field-value-derived">${valueHtml}</span>`;
+      html += suffixHtml;
+      html += `</div>`;
+      html += descriptionHtml;
+      html += `</div>`;
+    } else {
+      html += `<div class="row-field row-field-derived row-field-horizontal${attClasses}${widthClass}" data-field-col="${colIdx}" data-derived-col="${colIdx}" data-readonly-reason="${escapeHtml(readonlyReason)}">`;
+      if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
+      html += `<div class="row-field-value-wrapper">`;
+      html += `<div class="row-field-input-row">`;
+      html += prefixHtml;
+      html += `<span class="row-field-value row-field-value-derived">${valueHtml}</span>`;
+      html += suffixHtml;
+      html += `</div>`;
+      html += descriptionHtml;
+      html += `</div>`;
+      html += `</div>`;
     }
   } else if (type === 'relation') {
     html += `<div class="row-field row-field-relation row-field-top-down${attClasses}${widthClass}">`;
@@ -4989,6 +5038,10 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       const newRow = [...defaultRow];
       st.columnNames.forEach((name, colIdx) => {
         const type = st.columnTypes[colIdx];
+        if (isDerivedField(st, colIdx)) {
+          newRow[colIdx] = null;
+          return;
+        }
         if (type === 'id') {
           newRow[colIdx] = getNextNegativeId(st);
         } else if (type === 'relation') {
@@ -5055,6 +5108,15 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     
     /** @function saveRecord @description Collects form data, cleans multi-kind values, stamps audit fields, appends the new row to items, resets filter/sort indices, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
     const saveRecord = () => {
+      const tamperedDerived = st.columnNames.some((_, colIdx) => {
+        if (!isDerivedField(st, colIdx)) return false;
+        const inp = container.querySelector(`input[data-col="${colIdx}"], select[data-col="${colIdx}"], textarea[data-col="${colIdx}"]`);
+        return !!(inp && String(inp.value ?? '').trim() !== '');
+      });
+      if (tamperedDerived) {
+        showToast(t('relation.spreadsheet.readonly_derived'), 'error');
+        return false;
+      }
       const newRow = collectFormData();
       const vr = evaluateRow(st, newRow, {
         excludeRowIdx: -1,
@@ -5137,6 +5199,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         }
       }
       st.relation.items.push(newRow);
+      clearDerivedCache(st);
       const newRowIdx = st.relation.items.length - 1;
       setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
       setSortedIndices(st, [...getFilteredIndices(st)]);
@@ -6444,12 +6507,22 @@ export function showRowEditDialog(st, rowIdx) {
           }
           
           const originalRow = st.relation.items[targetRowIdx].slice();
+          const tamperedDerived = st.columnNames.some((_, colIdx) => {
+            if (!isDerivedField(st, colIdx)) return false;
+            const inp = container.querySelector(`input[data-col="${colIdx}"], select[data-col="${colIdx}"], textarea[data-col="${colIdx}"]`);
+            return !!(inp && String(inp.value ?? '').trim() !== '');
+          });
+          if (tamperedDerived) {
+            showToast(t('relation.spreadsheet.readonly_derived'), 'error');
+            return;
+          }
           const changes = {};
           const lookupChanges = [];
           const lookupRestores = [];
           st.columnNames.forEach((name, colIdx) => {
             const type = st.columnTypes[colIdx];
             if (type === 'id') return;
+            if (isDerivedField(st, colIdx)) return;
             if (type === 'relation' || type === 'file') return;
             if (type === 'i18n' || type === 'object') return;
 
@@ -6583,6 +6656,7 @@ export function showRowEditDialog(st, rowIdx) {
                 });
               } catch (_) { /* swallow — record save already succeeded */ }
             }
+            clearDerivedCache(st);
             renderTable(st);
             outputRelationState(st);
             closeRowOperationPanel(st);

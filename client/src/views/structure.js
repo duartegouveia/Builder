@@ -10,7 +10,8 @@ import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
 import { wouldCreateIsACycle } from '../core/inheritance.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
-import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
+import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig, clearDerivedCache } from '../core/derived.js';
+import { formatSpreadsheetFormulaError } from '../core/spreadsheet-engine.js';
 import { getValueOptionsForColumn as getValueOptionsForColumnImpl, loadOptionsFromSource } from '../core/options.js';
 import { createInputForType } from '../ui/cell-editors.js';
 import { getDistributionNames, getDistributionParams, getDistributionRangeWarning } from '../core/demo.js';
@@ -2710,10 +2711,10 @@ export function renderStructure(st = state) {
    * @param {Object} changes - A pendingChanges entry.
    * @returns {string[]} Human-readable error messages (empty when valid).
    */
-  function getDerivedSaveErrors(changes) {
+  function getDerivedSaveErrors(changes, rowIdx) {
     if (!changes) return [];
     const colNames = Object.keys((st.relation && st.relation.columns) || {});
-    return getDerivedSaveErrorsFor(changes.att, colNames);
+    return getDerivedSaveErrorsFor(changes.att, colNames, st, rowIdx);
   }
 
   /** @param {number} rowIdx - Index of the row to apply changes for. Applies that row's pending changes, clears edit state, and reinitializes the relation. */
@@ -3670,7 +3671,7 @@ export function renderStructure(st = state) {
 
     if (detailIdx !== null && detailIdx < structureRows.length) {
       const onPanelSave = () => {
-        const derivedErrors = getDerivedSaveErrors(pendingChanges[detailIdx]);
+        const derivedErrors = getDerivedSaveErrors(pendingChanges[detailIdx], detailIdx);
         if (derivedErrors.length) { showToast(derivedErrors[0], 'error', 6000); return; }
         const hasAnyChanges = pendingChanges[detailIdx] && (
           pendingChanges[detailIdx].kind || pendingChanges[detailIdx].att ||
@@ -4288,6 +4289,7 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
           mode: cfg.mode,
           expression: cfg.expression || '',
           fn: cfg.fn || '',
+          formula: cfg.formula || '',
           type: cfg.type || 'string',
           options: cfg.options || {},
           use_ui_state: !!cfg.use_ui_state,
@@ -4328,8 +4330,8 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
         return ta;
       };
 
-      // Mode toggle: mathjs expression vs JS function body.
-      makeField(body, t('relation.structure.dv_mode'), 'select', [cfg.mode, ['expression', 'function']], (val) => {
+      // Mode toggle: mathjs expression, JS function body, or spreadsheet formula.
+      makeField(body, t('relation.structure.dv_mode'), 'select', [cfg.mode, ['expression', 'function', 'spreadsheet']], (val) => {
         cfg.mode = val;
         persist();
         rerender();
@@ -4344,7 +4346,19 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
       let validateInline = () => {};
 
       let formulaTa;
-      if (cfg.mode === 'function') {
+      if (cfg.mode === 'spreadsheet') {
+        const scopeWarn = document.createElement('div');
+        scopeWarn.className = 'structure-derived-scope-warning';
+        scopeWarn.dataset.testid = 'text-structure-derived-scope';
+        scopeWarn.textContent = t('relation.structure.dv_scope_warning');
+        body.appendChild(scopeWarn);
+        formulaTa = makeTextarea(t('relation.structure.dv_formula'), cfg.formula || '', t('relation.structure.dv_formula_hint'), (v) => {
+          cfg.formula = v;
+          persist();
+          runPreview();
+          validateInline();
+        });
+      } else if (cfg.mode === 'function') {
         formulaTa = makeTextarea(t('relation.structure.dv_fn'), cfg.fn || '', t('relation.structure.dv_fn_hint'), (v) => {
           cfg.fn = v;
           persist();
@@ -4376,6 +4390,11 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
           { code: 'return ctx.record.price * ctx.record.quantity;', descKey: 'relation.structure.dv_ex_fn_mult' },
           { code: 'const r = ctx.record;\nreturn r.quantity > 0 ? r.total / r.quantity : 0;', descKey: 'relation.structure.dv_ex_fn_cond' },
           { code: 'return ctx.records.length;', descKey: 'relation.structure.dv_ex_fn_count' }
+        ],
+        spreadsheet: [
+          { code: '=A1*B1', descKey: 'relation.structure.dv_ex_ss_mult' },
+          { code: '=SUM(A1:B1)', descKey: 'relation.structure.dv_ex_ss_sum' },
+          { code: '=IF(B1<>0, A1/B1, 0)', descKey: 'relation.structure.dv_ex_ss_if' }
         ]
       };
       const exWrap = document.createElement('div');
@@ -4398,7 +4417,9 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
         insertBtn.textContent = t('relation.structure.dv_example_insert');
         insertBtn.addEventListener('click', () => {
           if (formulaTa) formulaTa.value = ex.code;
-          if (cfg.mode === 'function') cfg.fn = ex.code; else cfg.expression = ex.code;
+          if (cfg.mode === 'spreadsheet') cfg.formula = ex.code;
+          else if (cfg.mode === 'function') cfg.fn = ex.code;
+          else cfg.expression = ex.code;
           persist();
           runPreview();
           validateInline();
@@ -4525,12 +4546,22 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
       // (like the JSON-options field) stays silent when the formula is simply empty.
       validateInline = () => {
         const colNames = Object.keys((st.relation && st.relation.columns) || {});
-        const res = validateDerivedConfig(cfg, { columnNames: colNames });
+        const targetColName = (st.columnNames && st.columnNames[attIdx]) || colNames[attIdx];
+        const fieldLabel = _deps.getAttDisplayName ? getAttDisplayName(st, attIdx) : targetColName;
+        const res = validateDerivedConfig(cfg, {
+          columnNames: colNames,
+          st,
+          targetColIdx: attIdx,
+          targetColName,
+          fieldLabel
+        });
         const formulaMsgs = [];
         const depAttMsgs = [];
         const depRelMsgs = [];
         res.errors.forEach(e => {
-          if (e.field === 'expression') {
+          if (e.field === 'formula') {
+            if (e.code !== 'empty' && e.message !== 'empty') formulaMsgs.push(formatSpreadsheetFormulaError(e));
+          } else if (e.field === 'expression') {
             if (e.message !== 'empty') formulaMsgs.push(tf('relation.structure.dv_err_expr', { msg: e.message }));
           } else if (e.field === 'fn') {
             if (e.message !== 'empty') formulaMsgs.push(tf('relation.structure.dv_err_fn', { msg: e.message }));
@@ -6077,12 +6108,24 @@ export function applySingleStructureChange(idx, row, st, changes) {
  * @param {string[]} columnNames - Sibling column names used to resolve declared att dependencies.
  * @returns {string[]} Localized error messages (empty when valid / not derived).
  */
-export function getDerivedSaveErrorsFor(att, columnNames) {
+export function getDerivedSaveErrorsFor(att, columnNames, st, colIdx) {
   if (!att || !isDerivedAtt(att)) return [];
   const cfg = getDerivedConfig(att);
-  const res = validateDerivedConfig(cfg, { columnNames: columnNames || [] });
+  const cols = columnNames || [];
+  const targetColName = (st?.columnNames && Number.isInteger(colIdx)) ? st.columnNames[colIdx] : cols[colIdx];
+  const fieldLabel = (st && Number.isInteger(colIdx) && _deps.getAttDisplayName)
+    ? getAttDisplayName(st, colIdx)
+    : targetColName;
+  const res = validateDerivedConfig(cfg, {
+    columnNames: cols,
+    st,
+    targetColIdx: Number.isInteger(colIdx) ? colIdx : undefined,
+    targetColName,
+    fieldLabel
+  });
   if (res.valid) return [];
   return res.errors.map(e => {
+    if (e.field === 'formula') return formatSpreadsheetFormulaError(e);
     if (e.field === 'expression') {
       return e.message === 'empty'
         ? t('relation.structure.dv_err_expr_empty')
@@ -6210,7 +6253,7 @@ export function getLookupFilterValueSaveErrorsFor(st, att) {
 export function applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges) {
   if (!rowChanges) return { applied: false, errors: [] };
   const colNames = Object.keys((st && st.relation && st.relation.columns) || {});
-  const errors = getDerivedSaveErrorsFor(rowChanges.att, colNames);
+  const errors = getDerivedSaveErrorsFor(rowChanges.att, colNames, st, rowIdx);
   if (errors.length) return { applied: false, errors };
   const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, rowChanges, rowIdx);
   if (cycleErrors.length) return { applied: false, errors: cycleErrors };
@@ -6241,9 +6284,10 @@ export function applyValidatedAllChanges(st, structureRows, pendingChanges) {
   const colNames = Object.keys((st && st.relation && st.relation.columns) || {});
   for (const [idxStr, changes] of Object.entries(pendingChanges || {})) {
     if (!changes) continue;
-    const errors = getDerivedSaveErrorsFor(changes.att, colNames);
+    const rowIdx = parseInt(idxStr, 10);
+    const errors = getDerivedSaveErrorsFor(changes.att, colNames, st, rowIdx);
     if (errors.length) return { applied: false, errors };
-    const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, changes, parseInt(idxStr, 10));
+    const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, changes, rowIdx);
     if (cycleErrors.length) return { applied: false, errors: cycleErrors };
     const lookupErrors = getLookupFilterValueSaveErrorsFor(st, changes.att);
     if (lookupErrors.length) return { applied: false, errors: lookupErrors };
@@ -6307,6 +6351,9 @@ export function applyAllStructureChanges(st, structureRows, pendingChanges) {
   st.columnTypes = resolved.types;
   st.columnAtts = resolved.atts;
   buildColumnDependencies(st);
+  clearDerivedCache(st);
+  if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+  if (_deps.outputRelationState) _deps.outputRelationState(st);
 }
 
 /**

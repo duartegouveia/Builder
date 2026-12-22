@@ -28,8 +28,17 @@
 
 import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
 import { renderTable } from './table.js';
-import { columnNumberToLetter, cellToA1, cellToLC, getCellValue, pageRowOffset } from '../core/spreadsheet-engine.js';
-import { getRowId, logOperation } from '../core/utils.js';
+import {
+  columnNumberToLetter,
+  cellToA1,
+  cellToLC,
+  getCellValue,
+  pageRowOffset,
+  validateSpreadsheetFormula,
+  formatSpreadsheetFormulaError,
+  clearSpreadsheetParserCache
+} from '../core/spreadsheet-engine.js';
+import { getRowId, logOperation, escapeHtml } from '../core/utils.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 
 /** @type {Object} Injected dependency container populated by setSpreadsheetDeps. */
@@ -680,6 +689,7 @@ function renderToolbar(st, root, deferSelectionSync = false) {
     <input type="text" class="ss-formula-input" data-testid="input-ss-formula"
       placeholder="${t('relation.spreadsheet.formula_placeholder', 'Enter a value or =formula')}"
       title="${t('relation.spreadsheet.formula_help', 'Use A1 or R1C1 references')}" />
+    <span class="ss-formula-scope-warning ss-hidden" data-testid="text-ss-formula-scope">${t('relation.spreadsheet.formula_scope_warning', 'Fórmula de coluna: alterações afetam toda a coluna')}</span>
     <button class="ss-add-formula-col" data-testid="button-ss-add-formula" title="${t('relation.spreadsheet.add_formula_column', 'Add formula column')}">ƒ +</button>
     <span class="ss-format-group">
       <button class="ss-fmt-btn" data-fmt="bold" data-testid="button-ss-bold" title="${t('relation.spreadsheet.format_bold', 'Bold')}"><b>B</b></button>
@@ -709,11 +719,7 @@ function renderToolbar(st, root, deferSelectionSync = false) {
 
   const addBtn = toolbar.querySelector('.ss-add-formula-col');
   addBtn.addEventListener('click', () => {
-    if (_deps.addFormulaColumn) {
-      // Insert immediately to the RIGHT of the selected column (if any).
-      _deps.addFormulaColumn(st, selectedColumnName(st));
-      renderSpreadsheet(st);
-    }
+    openNewCalculatedFieldDialog(st);
   });
 
   toolbar.querySelectorAll('.ss-fmt-btn').forEach((btn) => {
@@ -887,12 +893,16 @@ function refreshFormulaBar(st, root) {
   if (!root) return;
   const refEl = root.querySelector('.ss-cell-ref');
   const input = root.querySelector('.ss-formula-input');
+  const scopeEl = root.querySelector('.ss-formula-scope-warning');
   if (!refEl || !input) return;
+  input.removeAttribute('aria-invalid');
   const act = st._ssActive;
   if (!act) {
     refEl.textContent = '—';
     input.value = '';
     input.disabled = true;
+    input.dataset.mode = 'readonly';
+    if (scopeEl) scopeEl.classList.add('ss-hidden');
     return;
   }
   refEl.textContent = st._ssNotation === 'lc' ? cellToLC(act.r, act.c) : cellToA1(act.r, act.c);
@@ -905,12 +915,14 @@ function refreshFormulaBar(st, root) {
     input.value = sscfg.formula || '';
     input.disabled = false;
     input.dataset.mode = 'formula';
+    if (scopeEl) scopeEl.classList.remove('ss-hidden');
   } else if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) {
     // Other derived (e.g. lookup): read-only, show the computed value.
     const d = _deps.resolveDerivedCell ? _deps.resolveDerivedCell(st, act.rowIdx, colIdx) : null;
     input.value = d && !d.error ? formatScalar(d.value) : '';
     input.disabled = true;
     input.dataset.mode = 'readonly';
+    if (scopeEl) scopeEl.classList.add('ss-hidden');
   } else {
     const row = st.relation.items[act.rowIdx];
     const v = row ? row[colIdx] : null;
@@ -918,12 +930,13 @@ function refreshFormulaBar(st, root) {
     input.value = formatScalarValue(v);
     input.disabled = !editable;
     input.dataset.mode = editable ? 'value' : 'readonly';
+    if (scopeEl) scopeEl.classList.add('ss-hidden');
   }
 }
 
 /**
- * @private Commits the formula-bar value: updates the column formula for a formula
- * column, or writes the active scalar cell.
+ * @private Commits the formula-bar value: validates and updates the column formula
+ * for a formula column (with scope awareness), or writes the active scalar cell.
  */
 function commitFormulaBar(st, root, raw) {
   const act = st._ssActive;
@@ -935,20 +948,54 @@ function commitFormulaBar(st, root, raw) {
   if (mode === 'readonly') return;
 
   if (mode === 'formula') {
+    if (_deps.canAuthorDerived && !_deps.canAuthorDerived()) {
+      if (_deps.showToast) _deps.showToast(t('relation.structure.dv_rbac_denied', 'Permission denied'), 'error');
+      return;
+    }
     const att = _deps.getAtt ? _deps.getAtt(st, target.colIdx) : null;
     const cfg = getSpreadsheetCfg(att);
-    if (cfg) {
-      cfg.formula = String(raw || '').trim();
-      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
-      renderSpreadsheet(st);
+    if (!cfg) return;
+    const nextFormula = String(raw || '').trim();
+    const colName = st.columnNames[target.colIdx];
+    const fieldLabel = _deps.getAttDisplayName ? _deps.getAttDisplayName(st, target.colIdx) : colName;
+    const validation = validateSpreadsheetFormula(
+      st,
+      { ...cfg, formula: nextFormula },
+      { targetColIdx: target.colIdx, targetColName: colName, fieldLabel }
+    );
+    if (!validation.valid) {
+      const msg = validation.errors.map((err) => formatSpreadsheetFormulaError(err, t, tf)).join('\n');
+      if (input) {
+        input.setAttribute('aria-invalid', 'true');
+        input.title = msg;
+        input.focus({ preventScroll: true });
+      }
+      if (_deps.showToast) _deps.showToast(msg, 'error');
+      return;
     }
+    cfg.formula = nextFormula;
+    const rawCol = st.relation && st.relation.columns && st.relation.columns[colName];
+    if (rawCol && typeof rawCol === 'object' && rawCol.derived && typeof rawCol.derived === 'object') {
+      rawCol.derived.formula = nextFormula;
+    }
+    clearSpreadsheetParserCache(st);
+    if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+    if (_deps.buildColumnDependencies) _deps.buildColumnDependencies(st);
+    logOperation(st, { op: 'spreadsheet_edit_formula_column', column: colName, formula: nextFormula });
+    if (_deps.outputRelationState) _deps.outputRelationState(st);
+    if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
+    if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.formula_updated', 'Column formula updated for all records.'), 'success');
+    renderSpreadsheet(st);
     return;
   }
 
   // Plain cell value write.
-  setCellValue(st, target.rowIdx, target.colIdx, raw, { rowKey: act.rowKey, colKey: act.colKey });
-  if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
-  renderSpreadsheet(st);
+  if (setCellValue(st, target.rowIdx, target.colIdx, raw, { rowKey: act.rowKey, colKey: act.colKey })) {
+    clearSpreadsheetParserCache(st);
+    if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+    if (_deps.outputRelationState) _deps.outputRelationState(st);
+    renderSpreadsheet(st);
+  }
 }
 
 /** @private Explains why a cell cannot be edited directly. */
@@ -1792,4 +1839,292 @@ function formatScalar(v) {
   if (v === null || v === undefined) return '';
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   return String(v);
+}
+
+// ---------------------------------------------------------------------------
+// "Novo campo calculado" draft dialog (non-mutating until validated & confirmed)
+// ---------------------------------------------------------------------------
+
+/** @const {string[]} Result types selectable in the New Calculated Field dialog. */
+const CALC_RESULT_TYPES = ['number', 'int', 'float', 'string', 'boolean', 'date', 'datetime', 'time', 'select'];
+
+/** @private Suggests the next unique technical name (`formula`, `formula_2`, ...). */
+function suggestUniqueFormulaName(st) {
+  const existing = new Set(Array.isArray(st?.columnNames) ? st.columnNames : []);
+  let name = 'formula';
+  let n = 1;
+  while (existing.has(name)) {
+    n += 1;
+    name = 'formula_' + n;
+  }
+  return name;
+}
+
+/** @private Validates the technical name of a draft calculated column. */
+function validateTechnicalName(rawName, existingNames) {
+  const name = String(rawName || '').trim();
+  if (!name) return t('relation.spreadsheet.err_name_empty', 'Indique um nome técnico para o campo.');
+  if (!/^[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*$/.test(name)) {
+    return t('relation.spreadsheet.err_name_invalid', 'Nome técnico inválido (use letras, números e _).');
+  }
+  if (Array.isArray(existingNames) && existingNames.includes(name)) {
+    return tf('relation.spreadsheet.err_name_duplicate', { name }, 'Já existe um campo com o nome técnico "{name}".');
+  }
+  return null;
+}
+
+/**
+ * Opens the «Novo campo calculado» draft modal. Collects technical name, title,
+ * result type, formula, and position, shows available fields by name and a live
+ * preview of up to 3 records, and validates everything before committing once.
+ * Cancelling leaves columns, rows, options, and operation log untouched.
+ *
+ * @param {Object} [st=state] - Relation state.
+ * @returns {HTMLElement|null} The created overlay element, or null when blocked.
+ */
+export function openNewCalculatedFieldDialog(st = state) {
+  if (!st || !st.relation || typeof document === 'undefined') return null;
+  if (_deps.canAuthorDerived && !_deps.canAuthorDerived()) {
+    if (_deps.showToast) _deps.showToast(t('relation.structure.dv_rbac_denied', 'Permission denied'), 'error');
+    return null;
+  }
+
+  // Close any previously open instance of this dialog.
+  document.querySelectorAll('.ss-calc-dialog-overlay').forEach((el) => el.remove());
+
+  const existingNames = Array.isArray(st.columnNames) ? st.columnNames.slice() : [];
+  const suggestedName = suggestUniqueFormulaName(st);
+  const defaultTitle = t('relation.spreadsheet.formula_column_name', 'Fórmula');
+  const visIndices = _deps.getVisibleColumnIndices
+    ? _deps.getVisibleColumnIndices(st)
+    : existingNames.map((_, i) => i);
+  const selCol = selectedColumnName(st);
+  const defaultPos = (selCol && existingNames.includes(selCol)) ? selCol : '__end__';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay ss-calc-dialog-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.dataset.testid = 'dialog-ss-new-calc';
+
+  const dialog = document.createElement('div');
+  dialog.className = 'modal ss-calc-dialog';
+  dialog.innerHTML = `
+    <div class="modal-header ss-calc-dialog-header">
+      <h3 class="ss-calc-dialog-title">${escapeHtml(t('relation.spreadsheet.new_calc_title', 'Novo campo calculado'))}</h3>
+      <button type="button" class="ss-calc-close" data-testid="button-ss-calc-close" aria-label="${escapeHtml(t('relation.common.cancel', 'Cancelar'))}">×</button>
+    </div>
+    <div class="modal-body ss-calc-dialog-body">
+      <div class="ss-calc-scope-warning" data-testid="text-ss-calc-scope">${escapeHtml(t('relation.spreadsheet.new_calc_scope_warning', 'Esta fórmula define e calcula toda a coluna dinamicamente (só de leitura). Os resultados não são guardados como valores manuais nas linhas.'))}</div>
+      <div class="ss-calc-form-grid">
+        <label class="ss-calc-field">
+          <span>${escapeHtml(t('relation.spreadsheet.field_tech_name', 'Nome técnico'))}</span>
+          <input type="text" class="ss-calc-name" data-testid="input-ss-calc-name" value="${escapeHtml(suggestedName)}" />
+        </label>
+        <label class="ss-calc-field">
+          <span>${escapeHtml(t('relation.spreadsheet.field_title', 'Título'))}</span>
+          <input type="text" class="ss-calc-title" data-testid="input-ss-calc-title" value="${escapeHtml(defaultTitle)}" />
+        </label>
+        <label class="ss-calc-field">
+          <span>${escapeHtml(t('relation.spreadsheet.field_result_type', 'Tipo de resultado'))}</span>
+          <select class="ss-calc-type" data-testid="select-ss-calc-type">
+            ${CALC_RESULT_TYPES.map((tp) => `<option value="${tp}"${tp === 'number' ? ' selected' : ''}>${escapeHtml(tp)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="ss-calc-field">
+          <span>${escapeHtml(t('relation.spreadsheet.field_position', 'Posição'))}</span>
+          <select class="ss-calc-position" data-testid="select-ss-calc-position">
+            <option value="__start__">${escapeHtml(t('relation.spreadsheet.pos_start', 'No início'))}</option>
+            ${visIndices.map((ci) => {
+              const cn = existingNames[ci];
+              const disp = _deps.getAttDisplayName ? _deps.getAttDisplayName(st, ci) : cn;
+              const lbl = disp && disp !== cn ? `${disp} (${cn})` : cn;
+              const selected = cn === defaultPos ? ' selected' : '';
+              return `<option value="${escapeHtml(cn)}"${selected}>${escapeHtml(tf('relation.spreadsheet.pos_after', { col: lbl }, 'Depois de ' + lbl))}</option>`;
+            }).join('')}
+            <option value="__end__"${defaultPos === '__end__' ? ' selected' : ''}>${escapeHtml(t('relation.spreadsheet.pos_end', 'No fim'))}</option>
+          </select>
+        </label>
+      </div>
+      <div class="ss-calc-fields-section">
+        <div class="ss-calc-section-label">${escapeHtml(t('relation.spreadsheet.available_fields', 'Campos disponíveis (clique para inserir)'))}</div>
+        <div class="ss-calc-fields-list" data-testid="list-ss-calc-fields"></div>
+      </div>
+      <label class="ss-calc-field ss-calc-formula-field">
+        <span>${escapeHtml(t('relation.spreadsheet.field_formula', 'Fórmula'))}</span>
+        <input type="text" class="ss-calc-formula" data-testid="input-ss-calc-formula"
+          placeholder="${escapeHtml(t('relation.spreadsheet.formula_placeholder', 'Introduza um valor ou =fórmula'))}" />
+      </label>
+      <div class="ss-calc-errors ss-hidden" data-testid="text-ss-calc-errors" role="alert"></div>
+      <div class="ss-calc-preview-section">
+        <div class="ss-calc-section-label">${escapeHtml(t('relation.spreadsheet.preview_heading', 'Prévia (até 3 registos)'))}</div>
+        <div class="ss-calc-preview-list" data-testid="list-ss-calc-preview"></div>
+      </div>
+    </div>
+    <div class="modal-footer ss-calc-dialog-footer">
+      <button type="button" class="btn ss-calc-cancel" data-testid="button-ss-calc-cancel">${escapeHtml(t('relation.common.cancel', 'Cancelar'))}</button>
+      <button type="button" class="btn btn-primary ss-calc-confirm" data-testid="button-ss-calc-confirm">${escapeHtml(t('relation.spreadsheet.create_calc_btn', 'Criar campo calculado'))}</button>
+    </div>
+  `;
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+
+  const nameInput = dialog.querySelector('.ss-calc-name');
+  const titleInput = dialog.querySelector('.ss-calc-title');
+  const typeSelect = dialog.querySelector('.ss-calc-type');
+  const posSelect = dialog.querySelector('.ss-calc-position');
+  const formulaInput = dialog.querySelector('.ss-calc-formula');
+  const fieldsList = dialog.querySelector('.ss-calc-fields-list');
+  const errorsBox = dialog.querySelector('.ss-calc-errors');
+  const previewList = dialog.querySelector('.ss-calc-preview-list');
+
+  // Populate available fields by technical name (with column letter/C#).
+  existingNames.forEach((cn, ci) => {
+    const disp = _deps.getAttDisplayName ? _deps.getAttDisplayName(st, ci) : cn;
+    const visPos = visIndices.indexOf(ci);
+    const addr = visPos >= 0 ? columnHeaderLabel(st, visPos + 1) : '';
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'ss-calc-field-chip';
+    chip.dataset.fieldName = cn;
+    chip.dataset.testid = `chip-ss-field-${cn}`;
+    chip.title = disp && disp !== cn ? `${disp} (${cn})` : cn;
+    chip.textContent = addr ? `${cn} (${addr})` : cn;
+    chip.addEventListener('click', () => {
+      const cur = formulaInput.value || '';
+      const start = typeof formulaInput.selectionStart === 'number' ? formulaInput.selectionStart : cur.length;
+      const end = typeof formulaInput.selectionEnd === 'number' ? formulaInput.selectionEnd : cur.length;
+      const prefix = cur.trim() === '' ? '=' : '';
+      const next = prefix + cur.slice(0, start) + cn + cur.slice(end);
+      formulaInput.value = next;
+      const caret = (prefix ? 1 : 0) + start + cn.length;
+      try { formulaInput.setSelectionRange(caret, caret); } catch (_) {}
+      formulaInput.focus({ preventScroll: true });
+      refreshPreview(false);
+    });
+    fieldsList.appendChild(chip);
+  });
+
+  const renderErrors = (messages) => {
+    if (!messages || messages.length === 0) {
+      errorsBox.textContent = '';
+      errorsBox.classList.add('ss-hidden');
+      return;
+    }
+    errorsBox.innerHTML = messages.map((m) => `<div class="ss-calc-error-line">${escapeHtml(m)}</div>`).join('');
+    errorsBox.classList.remove('ss-hidden');
+  };
+
+  const evaluateDraft = () => {
+    const techName = String(nameInput.value || '').trim();
+    const title = String(titleInput.value || '').trim() || techName || defaultTitle;
+    const type = typeSelect.value || 'number';
+    const position = posSelect.value || '__end__';
+    const formula = String(formulaInput.value || '').trim();
+    const nameErr = validateTechnicalName(techName, existingNames);
+    const res = validateSpreadsheetFormula(
+      st,
+      { mode: 'spreadsheet', formula, type, options: {} },
+      {
+        targetColIdx: -1,
+        targetColName: techName || '__draft__',
+        insertAfterColName: position,
+        fieldLabel: title,
+        previewLimit: 3
+      }
+    );
+    const allErrors = [];
+    if (nameErr) allErrors.push(nameErr);
+    if (!res.valid) {
+      res.errors.forEach((e) => allErrors.push(formatSpreadsheetFormulaError(e, t, tf)));
+    }
+    return { techName, title, type, position, formula, res, allErrors };
+  };
+
+  const refreshPreview = (showEmptyErrors) => {
+    const { formula, res, allErrors } = evaluateDraft();
+    const items = Array.isArray(st.relation.items) ? st.relation.items : [];
+    if (!formula) {
+      renderErrors(showEmptyErrors ? allErrors : []);
+      previewList.innerHTML = `<div class="ss-calc-preview-empty">${escapeHtml(
+        items.length === 0
+          ? t('relation.spreadsheet.preview_empty', 'Sem registos para prévia.')
+          : t('relation.spreadsheet.preview_enter_formula', 'Introduza uma fórmula para ver a prévia.')
+      )}</div>`;
+      return;
+    }
+
+    renderErrors(allErrors);
+
+    if (items.length === 0) {
+      previewList.innerHTML = `<div class="ss-calc-preview-empty">${escapeHtml(t('relation.spreadsheet.preview_empty', 'Sem registos para prévia.'))}</div>`;
+      return;
+    }
+
+    if (res.previewRows.length === 0) {
+      previewList.innerHTML = `<div class="ss-calc-preview-empty">—</div>`;
+      return;
+    }
+
+    previewList.innerHTML = res.previewRows.map((row) => {
+      const recLabel = row.recordId != null ? `#${row.recordId} (L${row.recordNumber})` : `L${row.recordNumber}`;
+      const valHtml = row.error
+        ? `<span class="ss-calc-preview-err">${escapeHtml(row.error)}</span>`
+        : `<span class="ss-calc-preview-val">${escapeHtml(formatScalar(row.value))}</span>`;
+      return `<div class="ss-calc-preview-row" data-testid="preview-ss-row-${row.recordNumber}">
+        <span class="ss-calc-preview-rec">${escapeHtml(tf('relation.spreadsheet.preview_record', { record: recLabel }, 'Registo ' + recLabel))}</span>
+        ${valHtml}
+      </div>`;
+    }).join('');
+  };
+
+  const closeDialog = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
+    overlay.remove();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeDialog();
+    }
+  };
+  document.addEventListener('keydown', onKeyDown, true);
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeDialog();
+  });
+  dialog.querySelector('.ss-calc-close').addEventListener('click', closeDialog);
+  dialog.querySelector('.ss-calc-cancel').addEventListener('click', closeDialog);
+
+  nameInput.addEventListener('input', () => refreshPreview(false));
+  titleInput.addEventListener('input', () => refreshPreview(false));
+  typeSelect.addEventListener('change', () => refreshPreview(false));
+  posSelect.addEventListener('change', () => refreshPreview(false));
+  formulaInput.addEventListener('input', () => refreshPreview(false));
+  formulaInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      dialog.querySelector('.ss-calc-confirm').click();
+    }
+  });
+
+  dialog.querySelector('.ss-calc-confirm').addEventListener('click', () => {
+    const { techName, title, type, position, formula, allErrors } = evaluateDraft();
+    if (allErrors.length > 0) {
+      refreshPreview(true);
+      if (_deps.showToast) _deps.showToast(allErrors[0], 'error');
+      return;
+    }
+    if (_deps.addFormulaColumn) {
+      _deps.addFormulaColumn(st, { name: techName, title, type, formula, position });
+    }
+    closeDialog();
+    renderSpreadsheet(st);
+  });
+
+  refreshPreview(false);
+  formulaInput.focus({ preventScroll: true });
+  return overlay;
 }

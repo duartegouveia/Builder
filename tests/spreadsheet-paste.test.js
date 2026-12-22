@@ -227,13 +227,13 @@ test('clipboard is scoped to the focused grid; formula bar, quick search, and fo
   const formulaInput = root.querySelector('.ss-formula-input');
   formulaInput.focus();
   formulaInput.value = '';
-  const formulaPaste = dispatchPaste(formulaInput, '=G1*2');
+  const formulaPaste = dispatchPaste(formulaInput, '=C1*3');
   assert.equal(formulaPaste.defaultPrevented, false, 'formula bar paste must not be intercepted by grid');
   // Simulate native insertion into the input; formula must stay as text until Enter
-  formulaInput.value = '=G1*2';
-  assert.equal(st.columnAtts[3].derived.formula, '=C1*2', 'pasting =G1*2 in formula bar does not commit until Enter');
+  formulaInput.value = '=C1*3';
+  assert.equal(st.columnAtts[3].derived.formula, '=C1*2', 'pasting =C1*3 in formula bar does not commit until Enter');
   formulaInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(st.columnAtts[3].derived.formula, '=G1*2', 'pressing Enter commits the formula bar text');
+  assert.equal(st.columnAtts[3].derived.formula, '=C1*3', 'pressing Enter commits the formula bar text');
 
   // Quick search input keeps native paste
   selectCell(cellAt(root, 0, 1));

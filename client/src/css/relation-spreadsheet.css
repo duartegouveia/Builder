@@ -266,3 +266,203 @@
   min-width: 12rem;
   min-height: 3.5rem;
 }
+
+/* Formula bar column-scope warning -------------------------------------- */
+.spreadsheet-toolbar .ss-formula-scope-warning {
+  font-size: 0.78em;
+  padding: 2px 8px;
+  border-radius: var(--radius, 4px);
+  background: color-mix(in srgb, #f59e0b 16%, transparent);
+  color: var(--foreground, #92400e);
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+  white-space: nowrap;
+}
+
+.spreadsheet-toolbar .ss-formula-scope-warning.ss-hidden,
+.ss-calc-errors.ss-hidden {
+  display: none;
+}
+
+.spreadsheet-toolbar .ss-formula-input[aria-invalid="true"] {
+  border-color: var(--destructive, #dc2626);
+  outline: 1px solid var(--destructive, #dc2626);
+}
+
+/* Structure view scope warning for spreadsheet derived columns ---------- */
+.structure-derived-scope-warning {
+  margin: 6px 0 8px;
+  padding: 6px 10px;
+  font-size: 0.85em;
+  border-radius: var(--radius, 4px);
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+  color: var(--foreground, #222);
+}
+
+/* "Novo campo calculado" draft modal ------------------------------------ */
+.ss-calc-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 16px;
+}
+
+.ss-calc-dialog {
+  width: min(620px, 96vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background, #fff);
+  color: var(--foreground, #222);
+  border: 1px solid var(--border, #ccc);
+  border-radius: calc(var(--radius, 6px) + 2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.ss-calc-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border, #ddd);
+}
+
+.ss-calc-dialog-title {
+  margin: 0;
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+.ss-calc-close {
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground, #666);
+  font-size: 1.3em;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+.ss-calc-dialog-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ss-calc-scope-warning {
+  padding: 8px 10px;
+  font-size: 0.86em;
+  border-radius: var(--radius, 4px);
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+}
+
+.ss-calc-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ss-calc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88em;
+}
+
+.ss-calc-field input,
+.ss-calc-field select {
+  padding: 6px 8px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: var(--radius, 4px);
+  background: var(--background, #fff);
+  color: var(--foreground, #222);
+  font: inherit;
+}
+
+.ss-calc-formula {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+}
+
+.ss-calc-section-label {
+  font-size: 0.82em;
+  font-weight: 600;
+  color: var(--muted-foreground, #555);
+  margin-bottom: 6px;
+}
+
+.ss-calc-fields-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ss-calc-field-chip {
+  padding: 3px 8px;
+  font-size: 0.82em;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  border: 1px solid var(--border, #ccc);
+  border-radius: 999px;
+  background: var(--muted, #f3f4f6);
+  color: var(--foreground, #222);
+  cursor: pointer;
+}
+
+.ss-calc-field-chip:hover {
+  background: var(--accent, #e5e7eb);
+}
+
+.ss-calc-errors {
+  padding: 8px 10px;
+  font-size: 0.85em;
+  border-radius: var(--radius, 4px);
+  background: color-mix(in srgb, #dc2626 12%, transparent);
+  border: 1px solid color-mix(in srgb, #dc2626 45%, transparent);
+  color: var(--destructive, #b91c1c);
+}
+
+.ss-calc-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: var(--radius, 4px);
+  background: var(--muted, #fafafa);
+  font-size: 0.86em;
+}
+
+.ss-calc-preview-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ss-calc-preview-rec {
+  color: var(--muted-foreground, #555);
+}
+
+.ss-calc-preview-val {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-weight: 600;
+}
+
+.ss-calc-preview-err {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  color: var(--destructive, #b91c1c);
+}
+
+.ss-calc-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border, #ddd);
+}

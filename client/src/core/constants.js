@@ -741,6 +741,7 @@ export const DEFAULT_DERIVED_CONFIG = {
   mode: 'expression',
   expression: '',
   fn: '',
+  formula: '',
   type: 'string',
   options: {},
   use_ui_state: false,
