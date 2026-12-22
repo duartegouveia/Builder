@@ -29,7 +29,7 @@
 import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
 import { renderTable } from './table.js';
 import { columnNumberToLetter, cellToA1, cellToLC, getCellValue, pageRowOffset } from '../core/spreadsheet-engine.js';
-import { getRowId } from '../core/utils.js';
+import { getRowId, logOperation } from '../core/utils.js';
 
 /** @type {Object} Injected dependency container populated by setSpreadsheetDeps. */
 let _deps = {};
@@ -67,8 +67,11 @@ function t(key, fallback) {
 
 /** @private Scalar column types that support quick inline editing in the grid. */
 const INLINE_EDITABLE_TYPES = new Set([
-  'string', 'text', 'number', 'integer', 'float', 'decimal', 'currency',
-  'percent', 'date', 'datetime', 'time', 'email', 'url', 'phone', 'boolean', 'select'
+  'string', 'text', 'number', 'int', 'integer', 'float', 'decimal', 'currency',
+  'percent', 'date', 'datetime', 'time', 'email', 'url', 'phone', 'tel',
+  'boolean', 'select', 'radio', 'textarea', 'range', 'password', 'search',
+  'color', 'guid', 'ulid', 'fid', 'isbn', 'credit_card', 'bank_account',
+  'regular_expression', 'code'
 ]);
 
 /** @private Resolves the spreadsheet root + scope element for a relation state. */
@@ -346,6 +349,7 @@ function wireGridInteractions(st, table) {
   let dragging = false;
 
   tbody.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.ss-inline-editor')) return;
     const td = e.target.closest('td.ss-cell');
     if (!td) return;
     const r = parseInt(td.dataset.ssRow, 10);
@@ -357,6 +361,7 @@ function wireGridInteractions(st, table) {
       st._ssSel = { r1: r, c1: c, r2: r, c2: c };
     }
     setActiveFromCell(st, r, c);
+    td.focus({ preventScroll: true });
     captureSelectionIdentity(st);
     dragging = true;
     applySelectionStyles(st, getScope(st));
@@ -378,10 +383,22 @@ function wireGridInteractions(st, table) {
   if (typeof document !== 'undefined') document.addEventListener('mouseup', stopDrag);
 
   tbody.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.ss-inline-editor')) return;
+    const auditTd = e.target.closest('td.relation-td-audit');
+    if (auditTd) {
+      e.preventDefault();
+      e.stopPropagation();
+      const reason = t('relation.spreadsheet.readonly_audit', 'Audit fields are read-only');
+      auditTd.dataset.readonlyReason = reason;
+      if (_deps.showToast) _deps.showToast(reason, 'info');
+      return;
+    }
     const td = e.target.closest('td.ss-cell');
     if (!td) return;
+    e.preventDefault();
+    e.stopPropagation();
     beginCellEdit(st, td);
-  });
+  }, true);
 }
 
 /** @private Live (persisted) per-row heights, keyed by relation rowIdx. */
@@ -820,7 +837,7 @@ function refreshFormulaBar(st, root) {
     const row = st.relation.items[act.rowIdx];
     const v = row ? row[colIdx] : null;
     const editable = isCellInlineEditable(st, colIdx);
-    input.value = (v && typeof v === 'object') ? '' : formatScalar(v);
+    input.value = formatScalarValue(v);
     input.disabled = !editable;
     input.dataset.mode = editable ? 'value' : 'readonly';
   }
@@ -856,18 +873,47 @@ function commitFormulaBar(st, root, raw) {
   renderSpreadsheet(st);
 }
 
+/** @private Explains why a cell cannot be edited directly. */
+function cellReadOnlyReason(st, colIdx) {
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+  const type = st.columnTypes && st.columnTypes[colIdx];
+  if (type === 'id') return t('relation.spreadsheet.readonly_id', 'ID fields are read-only');
+  if (_deps.isAuditAtt && _deps.isAuditAtt(att)) return t('relation.spreadsheet.readonly_audit', 'Audit fields are read-only');
+  if (getSpreadsheetCfg(att) || (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx))) {
+    return t('relation.spreadsheet.readonly_derived', 'Calculated fields are read-only');
+  }
+  if (att && att.readonly) return t('relation.spreadsheet.readonly_attribute', 'This field is read-only');
+  if (!st.rel_options || !st.rel_options.editable) return t('relation.spreadsheet.readonly_relation', 'This relation is read-only');
+  return null;
+}
+
+function cloneCellValue(value) {
+  if (value === null || value === undefined || typeof value !== 'object') return value;
+  if (typeof structuredClone === 'function') {
+    try { return structuredClone(value); } catch (_) { /* use the JSON-safe fallback */ }
+  }
+  try { return JSON.parse(JSON.stringify(value)); } catch (_) { return value; }
+}
+
+function sameCellValue(a, b) {
+  if (Object.is(a, b)) return true;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+}
+
 /**
- * @private Inline edit: scalar cells get an in-place input; non-scalar cells open
- * the row dialog (popup fallback).
+ * @private Opens the form's typed editor inside a cell and commits only after
+ * parsing and validating an isolated copy of the complete row.
  */
-function beginCellEdit(st, td) {
+function beginCellEdit(st, td, initialKey = null) {
+  if (td.querySelector('.ss-inline-editor')) return;
   const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
   const colIdx = parseInt(td.dataset.col, 10);
   const identity = identityForCell(st, td);
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
-
-  if (getSpreadsheetCfg(att) || (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx))) {
-    if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.readonly_cell', 'Read-only (computed) cell'), 'info');
+  const reason = cellReadOnlyReason(st, colIdx);
+  if (reason) {
+    td.dataset.readonlyReason = reason;
+    if (_deps.showToast) _deps.showToast(reason, 'info');
     return;
   }
   if (!isCellInlineEditable(st, colIdx)) {
@@ -875,34 +921,143 @@ function beginCellEdit(st, td) {
     return;
   }
 
-  const row = st.relation.items[rowIdx];
-  const current = row ? row[colIdx] : '';
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.className = 'ss-inline-input';
-  input.value = (current && typeof current === 'object') ? '' : formatScalar(current);
+  const liveRow = st.relation.items[rowIdx];
+  if (!liveRow || typeof _deps.createSpreadsheetCellEditor !== 'function') {
+    if (_deps.showRowEditDialog) _deps.showRowEditDialog(st, rowIdx, 'edit');
+    return;
+  }
+  const draftRow = liveRow.slice();
+  draftRow[colIdx] = cloneCellValue(liveRow[colIdx]);
+  const editor = _deps.createSpreadsheetCellEditor(st, rowIdx, colIdx, draftRow);
+  if (!editor || !editor.element) {
+    if (_deps.showRowEditDialog) _deps.showRowEditDialog(st, rowIdx, 'edit');
+    return;
+  }
+
   td.innerHTML = '';
-  td.appendChild(input);
-  input.focus();
-  input.select();
+  td.appendChild(editor.element);
+  const focusTarget = editor.element.querySelector('input:not([type="hidden"]),select,textarea,button') || editor.element;
+  const textLikeSelector = 'input[type="text"],input[type="number"],input[type="email"],input[type="url"],input[type="tel"],input[type="search"],textarea';
+  if (initialKey && focusTarget.matches(textLikeSelector)) {
+    focusTarget.value = initialKey;
+    try { focusTarget.setSelectionRange(focusTarget.value.length, focusTarget.value.length); } catch (_) {}
+  } else if (focusTarget.select && focusTarget.matches(textLikeSelector)) {
+    focusTarget.select();
+  }
+  focusTarget.focus({ preventScroll: true });
+  td.setAttribute('aria-label', t('relation.spreadsheet.editing_cell', 'Editing cell') + ' ' + (td.dataset.a1 || ''));
 
   let done = false;
-  const commit = (save) => {
-    if (done) return;
-    done = true;
-    if (save) {
-      const target = resolveIdentityTarget(st, identity && identity.rowKey, identity && identity.colKey);
-      if (target && setCellValue(st, target.rowIdx, target.colIdx, input.value, identity)) {
-        if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
-      }
+  let committing = false;
+  const finish = (save, movement = null) => {
+    if (done || committing) return;
+    if (!save) {
+      done = true;
+      renderSpreadsheet(st);
+      return;
     }
+    committing = true;
+    const readResult = editor.read();
+    if (!readResult || readResult.error) {
+      committing = false;
+      const message = readResult?.error || t('relation.spreadsheet.invalid_value', 'Invalid value');
+      const invalidControl = editor.element.querySelector('input,select,textarea') || focusTarget;
+      invalidControl.setAttribute('aria-invalid', 'true');
+      invalidControl.title = message;
+      if (_deps.showToast) _deps.showToast(message, 'error');
+      invalidControl.focus({ preventScroll: true });
+      return;
+    }
+
+    const target = resolveIdentityTarget(st, identity && identity.rowKey, identity && identity.colKey);
+    if (!target) {
+      done = true;
+      committing = false;
+      if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.edit_target_missing', 'The edited record is no longer available'), 'warning');
+      renderSpreadsheet(st);
+      return;
+    }
+    const currentRow = st.relation.items[target.rowIdx];
+    const oldValue = currentRow[target.colIdx];
+    const candidate = currentRow.slice();
+    candidate[target.colIdx] = readResult.value;
+    const validation = _deps.evaluateRow
+      ? _deps.evaluateRow(st, candidate, {
+          excludeRowIdx: target.rowIdx,
+          getAtt: (s, c) => _deps.getAtt ? _deps.getAtt(s, c) : null,
+          getLabel: (s, c) => _deps.getAttDisplayName ? _deps.getAttDisplayName(s, c) : s.columnNames[c],
+          applyCorrections: true
+        })
+      : { hasErrors: false, errors: [], warnings: [], corrections: [] };
+    if (validation.hasErrors) {
+      committing = false;
+      const message = validation.errors.map((item) => item.message).filter(Boolean).join('\n') ||
+        t('relation.spreadsheet.invalid_value', 'Invalid value');
+      const invalidControl = editor.element.querySelector('input,select,textarea') || focusTarget;
+      invalidControl.setAttribute('aria-invalid', 'true');
+      invalidControl.title = message;
+      if (_deps.showToast) _deps.showToast(message, 'error');
+      invalidControl.focus({ preventScroll: true });
+      return;
+    }
+
+    if (validation.corrections?.length && _deps.showToast) {
+      _deps.showToast(validation.corrections.map((item) => item.message).filter(Boolean).join('\n'), 'success');
+    }
+    if (validation.warnings?.length && _deps.showToast) {
+      _deps.showToast(validation.warnings.map((item) => item.message).filter(Boolean).join('\n'), 'warning');
+    }
+
+    const newValue = candidate[target.colIdx];
+    if (!sameCellValue(oldValue, newValue)) {
+      if (_deps.isAssociationAtt && _deps.isAssociationAtt(att) && _deps.syncAssociationDraftChanges) {
+        _deps.syncAssociationDraftChanges(st, target.rowIdx, target.colIdx, oldValue, newValue);
+      }
+      if (_deps.stampAuditFields) _deps.stampAuditFields(st, candidate, false);
+      for (let i = 0; i < currentRow.length; i++) currentRow[i] = candidate[i];
+      logOperation(st, {
+        op: 'inline_edit',
+        id: getRowId(st, currentRow),
+        column: st.columnNames[target.colIdx],
+        old: oldValue,
+        new: newValue
+      });
+      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+    }
+    done = true;
+    committing = false;
     renderSpreadsheet(st);
+    if (movement) moveAfterCellEdit(st, movement);
   };
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); commit(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+
+  td.addEventListener('assoc-changed', () => finish(true), { once: true });
+  editor.element.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      finish(false);
+    } else if (e.key === 'Enter') {
+      if (e.target?.tagName === 'TEXTAREA' && (e.shiftKey || e.altKey)) return;
+      e.preventDefault();
+      finish(true, { kind: 'down' });
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      finish(true, { kind: e.shiftKey ? 'previous' : 'next' });
+    }
   });
-  input.addEventListener('blur', () => commit(true));
+  editor.element.addEventListener('focusout', (e) => {
+    if (att && st.columnTypes[colIdx] === 'relation' && _deps.isAssociationAtt?.(att)) return;
+    if (e.relatedTarget && td.contains(e.relatedTarget)) return;
+    if (document.querySelector('[role="dialog"],.modal,.modal-overlay,.selection-dialog')) return;
+    finish(true);
+  });
+  if (editor.element.querySelectorAll('input,select,textarea,button').length <= 1) {
+    focusTarget.addEventListener('blur', () => {
+      if (document.querySelector('[role="dialog"],.modal,.modal-overlay,.selection-dialog')) return;
+      finish(true);
+    });
+  }
 }
 
 /**
@@ -938,6 +1093,43 @@ function resolveIdentityTarget(st, rowKey, colKey) {
   return { rowIdx, colIdx };
 }
 
+/** @private Moves to the next editable cell after a successful keyboard commit. */
+function moveAfterCellEdit(st, movement) {
+  const root = getScope(st);
+  const table = root && root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  if (!table || !st._ssActive) return;
+  const cells = Array.from(table.querySelectorAll('td.ss-cell'));
+  const active = st._ssActive;
+  const currentIndex = cells.findIndex((td) =>
+    Number(td.dataset.ssRow) === active.r && Number(td.dataset.ssCol) === active.c
+  );
+  if (currentIndex < 0) return;
+  let target = null;
+  if (movement.kind === 'down') {
+    target = cells.slice(currentIndex + 1).find((td) =>
+      Number(td.dataset.ssCol) === active.c &&
+      isCellInlineEditable(st, Number(td.dataset.col))
+    );
+  } else {
+    const direction = movement.kind === 'previous' ? -1 : 1;
+    for (let i = currentIndex + direction; i >= 0 && i < cells.length; i += direction) {
+      if (isCellInlineEditable(st, Number(cells[i].dataset.col))) {
+        target = cells[i];
+        break;
+      }
+    }
+  }
+  if (!target) return;
+  const row = Number(target.dataset.ssRow);
+  const col = Number(target.dataset.ssCol);
+  st._ssSel = { r1: row, c1: col, r2: row, c2: col };
+  setActiveFromCell(st, row, col);
+  captureSelectionIdentity(st);
+  applySelectionStyles(st, root);
+  refreshFormulaBar(st, root);
+  target.focus({ preventScroll: true });
+}
+
 /**
  * @private Reads a cell's output value as a string for copy/clipboard.
  */
@@ -948,8 +1140,7 @@ function getCellOutput(st, rowIdx, colIdx) {
   }
   const row = st.relation.items[rowIdx];
   const v = row ? row[colIdx] : null;
-  if (v && typeof v === 'object') return '';
-  return formatScalar(v);
+  return formatScalarValue(v);
 }
 
 /**
@@ -964,10 +1155,35 @@ function wireKeyboardNav(st) {
   const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
   document.addEventListener('keydown', (e) => {
-    if (getCurrentView(st) !== 'spreadsheet' || !getScope(st)) return;
+    const scope = getScope(st);
+    if (getCurrentView(st) !== 'spreadsheet' || !scope || !scope.isConnected) return;
     if (!st._ssActive) return;
-    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+    if (document.querySelector('[role="dialog"],.modal,.modal-overlay,.selection-dialog')) return;
+    const target = e.target;
+    if (target && target !== document.body && target !== document.documentElement && !scope.contains(target)) return;
+    if (target?.closest?.('.ss-inline-editor,[role="dialog"],.modal,.modal-overlay,.selection-dialog,[contenteditable="true"]')) return;
+    const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
+    const cell = target?.closest?.('td.ss-cell') || cellNodeAt(st, st._ssActive.r, st._ssActive.c);
+    if (cell && e.key === 'Tab') {
+      e.preventDefault();
+      e.stopPropagation();
+      moveAfterCellEdit(st, { kind: e.shiftKey ? 'previous' : 'next' });
+      return;
+    }
+    if (cell && e.key === 'F2') {
+      e.preventDefault();
+      e.stopPropagation();
+      beginCellEdit(st, cell);
+      return;
+    }
+    if (cell && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      beginCellEdit(st, cell, e.key);
+      return;
+    }
     const delta = ARROWS[e.key];
     if (!delta) return;
     e.preventDefault();
@@ -998,7 +1214,10 @@ function wireClipboard(st) {
   if (st._ssClipboardWired || typeof document === 'undefined') return;
   st._ssClipboardWired = true;
 
-  const isActive = () => getCurrentView(st) === 'spreadsheet' && getScope(st) && st._ssSel;
+  const isActive = () => {
+    const scope = getScope(st);
+    return getCurrentView(st) === 'spreadsheet' && scope && scope.isConnected && st._ssSel;
+  };
 
   document.addEventListener('copy', (e) => {
     if (!isActive()) return;
@@ -1009,7 +1228,8 @@ function wireClipboard(st) {
   });
 
   document.addEventListener('paste', (e) => {
-    if (getCurrentView(st) !== 'spreadsheet' || !getScope(st) || !st._ssActive) return;
+    const scope = getScope(st);
+    if (getCurrentView(st) !== 'spreadsheet' || !scope || !scope.isConnected || !st._ssActive) return;
     const cd = e.clipboardData;
     if (!cd) return;
     const text = cd.getData('text/plain');
@@ -1088,14 +1308,23 @@ function getSpreadsheetCfg(att) {
 
 /** @private True when a column is a simple scalar that supports inline edit. */
 function isCellInlineEditable(st, colIdx) {
-  if (!st.rel_options || !st.rel_options.editable) return false;
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
-  if (att && att.readonly) return false;
-  if (getSpreadsheetCfg(att)) return false;
-  if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) return false;
   const type = st.columnTypes ? st.columnTypes[colIdx] : null;
-  if (type === 'id') return false;
+  if (cellReadOnlyReason(st, colIdx)) return false;
+  if (att && att.multiple === true) return false;
+  if (type === 'relation') return !!(_deps.isAssociationAtt && _deps.isAssociationAtt(att));
   return INLINE_EDITABLE_TYPES.has(type);
+}
+
+/** @private Unwraps number objects before formatting as a scalar string. */
+function formatScalarValue(v) {
+  if (v && typeof v === 'object') {
+    if ('value' in v && (typeof v.value === 'number' || typeof v.value === 'boolean' || typeof v.value === 'string')) {
+      return formatScalar(v.value);
+    }
+    return '';
+  }
+  return formatScalar(v);
 }
 
 /** @private Formats a scalar value for display/clipboard. */

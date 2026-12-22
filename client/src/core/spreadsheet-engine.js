@@ -287,7 +287,12 @@ function coerceValue(v) {
     if (!isNaN(Number(t)) && /^[-+]?[0-9.eE]+$/.test(t)) return Number(t);
     return v;
   }
-  if (typeof v === 'object') return null; // associations/objects are not scalar
+  if (typeof v === 'object') {
+    if ('value' in v && (typeof v.value === 'number' || typeof v.value === 'boolean' || typeof v.value === 'string')) {
+      return coerceValue(v.value);
+    }
+    return null; // associations/objects are not scalar
+  }
   return v;
 }
 

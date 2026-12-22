@@ -8,7 +8,7 @@ import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDispl
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
 import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices, describeVirtualJoinKeyEdit } from '../core/virtual-relations.js';
-import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn, validateUniqueInRelation, validateCandidateKeys } from '../core/validation.js';
+import { getNumberConfig, normalizeNumberStr, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn, validateUniqueInRelation, validateCandidateKeys } from '../core/validation.js';
 import { evaluateRow, evaluateSingleColumn, SEVERITY } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
 import { generateGuid } from '../kinds/guid.js';
@@ -820,9 +820,125 @@ function createEditInputHtml(type, value, colIdx, st) {
 }
 
 /** @function createInputForType @description Creates a DOM element for a specific type's input (guid, ulid, fid, credit_card, etc.). */
-function createInputForType(type, value, rowIdx, colIdx, editable, st) {
-  if (_deps.createInputForType) return _deps.createInputForType(type, value, rowIdx, colIdx, editable, st);
+function createInputForType(type, value, rowIdx, colIdx, editable, st, presentationOpts = null, editorContext = null) {
+  if (_deps.createInputForType) return _deps.createInputForType(type, value, rowIdx, colIdx, editable, st, presentationOpts, editorContext);
   return document.createElement('span');
+}
+
+/**
+ * Builds the same type-specific editor used by the record form, but binds
+ * association/date controls to an isolated row draft. The returned reader uses
+ * the form's parsers and preserves its stored value shapes.
+ */
+export function createSpreadsheetCellEditor(st, rowIdx, colIdx, draftRow) {
+  const type = st.columnTypes[colIdx];
+  const att = getAtt(st, colIdx);
+  let dateValue = draftRow[colIdx];
+  const context = {
+    rowRef: draftRow,
+    onValueChange: (value) => { dateValue = value; draftRow[colIdx] = value; }
+  };
+  const wrapper = _deps.createInputForType
+    ? _deps.createInputForType(type, draftRow[colIdx], rowIdx, colIdx, true, st, null, context)
+    : null;
+  if (!wrapper) return { element: null, read: () => ({ error: 'No editor available' }) };
+  wrapper.classList?.add('ss-inline-editor');
+  if (type === 'int' || type === 'integer' || type === 'float') {
+    const numInput = wrapper.querySelector('input[type="number"]');
+    if (numInput) {
+      numInput.type = 'text';
+      numInput.inputMode = (type === 'int' || type === 'integer') ? 'numeric' : 'decimal';
+    }
+  }
+
+  const read = () => {
+    if (type === 'relation' && isAssociationAtt(att)) return { value: draftRow[colIdx] };
+    if (isAttDateColumn(colIdx, st) && type === 'date') {
+      if (dateValue && typeof dateValue === 'object' && !Number.isFinite(Number(dateValue.numeric))) {
+        return { error: t('relation.spreadsheet.invalid_date') || 'Invalid date' };
+      }
+      if (typeof dateValue === 'number' && !Number.isFinite(dateValue)) {
+        return { error: t('relation.spreadsheet.invalid_date') || 'Invalid date' };
+      }
+      return { value: dateValue };
+    }
+
+    const code = wrapper.querySelector('.code-editor-form');
+    if (code?._getCodeValue) return { value: code._getCodeValue() };
+    const card = wrapper.querySelector('.credit-card-form');
+    if (card?._getCreditCardValue) return { value: card._getCreditCardValue() };
+    const bank = wrapper.querySelector('.bank-account-form');
+    if (bank?._getBankAccountValue) return { value: bank._getBankAccountValue() };
+    const regex = wrapper.querySelector('.regex-form');
+    if (regex?._getRegexValue) return { value: regex._getRegexValue() };
+
+    const input = wrapper.querySelector('input,select,textarea');
+    if (!input) return { value: draftRow[colIdx] };
+    if (type === 'boolean') return { value: !!input.checked };
+    if (type === 'radio') {
+      const checked = wrapper.querySelector('input[type="radio"]:checked');
+      return { value: checked ? checked.value : null };
+    }
+
+    if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+      const control = wrapper.querySelector('.number-input') || input;
+      const raw = control.value;
+      if (!String(raw ?? '').trim()) return { value: null };
+      const cfg = getNumberConfig(att);
+      const parsed = parseNumberInput(raw, cfg);
+      if (parsed.value === null) return { error: formatValidationError('value_parse_error', cfg) };
+      const errors = validateNumberValue(parsed, cfg);
+      if (errors.length) return { error: errors.map((e) => formatValidationError(e, cfg)).join(', ') };
+      return { value: parsed };
+    }
+
+    if (type === 'int' || type === 'integer' || type === 'float' || type === 'range') {
+      const control = wrapper.querySelector('.range-number') || input;
+      const raw = String(control.value ?? '').trim();
+      if (control.validity?.badInput) {
+        return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+      }
+      if (!raw) return { value: null };
+      const normalized = window.decimalSeparator === ',' ? normalizeNumberStr(raw) : raw;
+      const value = Number(normalized);
+      if (!Number.isFinite(value)) {
+        return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+      }
+      if ((type === 'int' || type === 'integer') && !Number.isInteger(value)) {
+        return { error: formatValidationError('value_not_integer', getNumberConfig(att)) };
+      }
+      return { value };
+    }
+
+    if (type === 'isbn') return { value: input.value.replace(/[-\s]/g, '') || null };
+    if (type === 'guid' || type === 'ulid' || type === 'fid') return { value: input.value };
+    if (type === 'date' || type === 'datetime' || type === 'time') {
+      const raw = String(input.value ?? '');
+      if (input.validity?.badInput || (raw && !isValidNativeDateValue(type, raw))) {
+        return { error: t('relation.spreadsheet.invalid_date') || 'Invalid date' };
+      }
+      return { value: raw };
+    }
+    return { value: input.value };
+  };
+
+  return { element: wrapper, read };
+}
+
+function isValidNativeDateValue(type, value) {
+  if (type === 'time') {
+    return /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?$/.test(value);
+  }
+  const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const datePart = type === 'date' ? value : value.slice(0, 10);
+  const match = datePart.match(datePattern);
+  if (!match) return false;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
+  if (type === 'date') return true;
+  const dateTime = value.match(/^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?)$/);
+  return !!dateTime && dateTime[1] === datePart;
 }
 
 /** @function buildMultiInput @description Builds a multi-value input widget (add/remove items of a base type). */

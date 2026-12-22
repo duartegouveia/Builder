@@ -726,7 +726,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
         // unified derived cell (lookup or generic derived): read-only, errors shown inline
       } else {
         const value = row[colIdx];
-        let cellEditable = !virtualRow && (colAtt && colAtt.readonly ? false : st.rel_options.editable);
+        let cellEditable = !(gridOpts && gridOpts.spreadsheet) && !virtualRow && (colAtt && colAtt.readonly ? false : st.rel_options.editable);
         if (st.relation._virtual) {
           const vcp = st.relation._virtual.colProv && st.relation._virtual.colProv[colIdx];
           const vprov = vcp && st.relation._virtual.rowProv[rowIdx] && st.relation._virtual.rowProv[rowIdx][vcp.segmentId];

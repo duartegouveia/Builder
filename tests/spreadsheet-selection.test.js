@@ -107,7 +107,16 @@ function makeState({ ids = true, items, visibleColumns } = {}) {
     getVisibleColumnIndices: (state) => state._visibleColumns,
     getAtt: (state, colIdx) => state.columnAtts[colIdx],
     resolveDerivedCell: () => null,
-    isDerivedColumn: () => false
+    isDerivedColumn: () => false,
+    createSpreadsheetCellEditor: (_state, _rowIdx, colIdx, draftRow) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'ss-inline-editor';
+      const input = document.createElement('input');
+      input.className = 'ss-inline-input';
+      input.value = String(draftRow[colIdx] ?? '');
+      wrapper.appendChild(input);
+      return { element: wrapper, read: () => ({ value: Number(input.value) }) };
+    }
   });
   return { st, root: relationRoot.querySelector('.view-spreadsheet') };
 }

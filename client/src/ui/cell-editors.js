@@ -55,7 +55,7 @@ function buildCalendarDateInput(value, cfg, editable, onChange) { return _deps.b
 /** @param {*} value - Multi-value array. @param {number} rowIdx - Row index. @param {number} colIdx - Column index. @param {boolean} editable - Edit mode. @param {Object} st - Relation state. @returns {HTMLElement} Multi-input widget. Delegates to _deps.buildMultiInput. */
 function buildMultiInput(value, rowIdx, colIdx, editable, st) { return _deps.buildMultiInput ? _deps.buildMultiInput(value, rowIdx, colIdx, editable, st) : document.createElement('div'); }
 /** @param {*} value - Association value. @param {number} rowIdx @param {number} colIdx @param {boolean} editable @param {Object} st @returns {HTMLElement} Association cell widget. Delegates to _deps.buildAssociationCell. */
-function buildAssociationCell(value, rowIdx, colIdx, editable, st) { return _deps.buildAssociationCell ? _deps.buildAssociationCell(value, rowIdx, colIdx, editable, st) : document.createElement('div'); }
+function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) { return _deps.buildAssociationCell ? _deps.buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) : document.createElement('div'); }
 /** @param {*} value - Pointer value. @param {number} rowIdx @param {number} colIdx @param {boolean} editable @param {Object} st @returns {HTMLElement} Pointer cell widget. Delegates to _deps.buildPointerCell. */
 function buildPointerCell(value, rowIdx, colIdx, editable, st) { return _deps.buildPointerCell ? _deps.buildPointerCell(value, rowIdx, colIdx, editable, st) : document.createElement('div'); }
 /** @param {string} hex - Hex color code. @returns {string|null} Named color name if recognized. Delegates to _deps.getNamedColorName. */
@@ -118,7 +118,7 @@ function getI18nText(value) { return _deps.getI18nText ? _deps.getI18nText(value
  *   operates on the supplied instance so multiple relations can be open at once.
  * @returns {HTMLElement} A wrapper div containing the appropriate input or display element(s).
  */
-export function createInputForType(type, value, rowIdx, colIdx, editable, st, presentationOpts = null) {
+export function createInputForType(type, value, rowIdx, colIdx, editable, st, presentationOpts = null, editorContext = null) {
   const wrapper = document.createElement('div');
   wrapper.className = 'relation-cell-input';
 
@@ -1080,7 +1080,7 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st, pr
   } else if (type === 'relation') {
     const att = getAtt(st, colIdx);
     if (isAssociationAtt(att)) {
-      return buildAssociationCell(value, rowIdx, colIdx, true, st);
+      return buildAssociationCell(value, rowIdx, colIdx, true, st, editorContext && editorContext.rowRef);
     }
     const btn = document.createElement('button');
     btn.className = 'relation-cell-btn';
@@ -1258,7 +1258,9 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st, pr
     const dateCfg = getColumnDateConfig(colIdx, st);
     if (dateCfg) {
       const calInput = buildCalendarDateInput(value, dateCfg, editable, (newVal) => {
-        if (rowIdx >= 0 && st.relation.items[rowIdx]) {
+        if (editorContext && typeof editorContext.onValueChange === 'function') {
+          editorContext.onValueChange(newVal);
+        } else if (rowIdx >= 0 && st.relation.items[rowIdx]) {
           st.relation.items[rowIdx][colIdx] = newVal;
           logOperation(st, { op: 'inline_edit', id: getRowId(st, st.relation.items[rowIdx]), column: st.columnNames[colIdx], old: value, new: newVal });
         }

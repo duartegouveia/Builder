@@ -566,7 +566,7 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
         clearBtn.title = t('relation.assoc.remove_association');
         clearBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          removeAssociationRecord(rowIdx, colIdx, 0, st);
+          removeAssociationRecord(rowIdx, colIdx, 0, st, actualRow);
           rebuildCell();
         });
         wrapper.appendChild(clearBtn);
@@ -1509,10 +1509,16 @@ export function addAssociationBidirectional(rowIdx, colIdx, counterpartName, cou
  * @param {number} assocItemIdx - Index of the association item to remove.
  * @param {Object} st - Relation instance state.
  */
-export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st) {
-  const row = st.relation.items[rowIdx];
+export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st, rowRef = null) {
+  const row = rowRef || st.relation.items[rowIdx];
+  const isDraftRow = !!rowRef && rowRef !== st.relation.items[rowIdx];
   const assocRelation = row[colIdx];
   if (!assocRelation || !assocRelation.items || !assocRelation.items[assocItemIdx]) return;
+
+  if (isDraftRow) {
+    assocRelation.items.splice(assocItemIdx, 1);
+    return;
+  }
 
   const removedItem = assocRelation.items[assocItemIdx];
   const counterpartName = removedItem[1];
@@ -1544,6 +1550,43 @@ export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st) {
   renderTable(st);
   updateJsonOutput(st);
   showToast(tf('relation.toast.assoc_removed', {name: counterpartName, id: counterpartId}), 'success');
+}
+
+/**
+ * Applies only the reciprocal side effects for an association value that was
+ * edited in an isolated spreadsheet draft. The parent row is committed by the
+ * spreadsheet transaction and owns the single operation-log entry.
+ */
+export function syncAssociationDraftChanges(st, rowIdx, colIdx, oldValue, newValue) {
+  const att = getAtt(st, colIdx);
+  const config = getAssociationConfig(att);
+  const counterpartFor = (entity) => {
+    const def = (config?.counterparts || []).find((item) =>
+      (typeof item === 'string' ? item : item.counterpart_entity) === entity
+    );
+    return typeof def === 'object' && def ? def.counterpart_association_att : null;
+  };
+  const entries = (value) => (value?._sourceAssocRelation?.items || value?.items || [])
+    .map((item) => ({
+      entity: getAssociationEntity(item, value?._sourceAssocRelation || value) || item?.[1],
+      foreignKey: getAssociationForeignKey(item, value?._sourceAssocRelation || value) || item?.[2]
+    }))
+    .filter((item) => item.entity != null && item.foreignKey != null);
+  const key = (item) => String(item.entity) + '\u0000' + String(item.foreignKey);
+  const oldEntries = entries(oldValue);
+  const newEntries = entries(newValue);
+  const oldKeys = new Set(oldEntries.map(key));
+  const newKeys = new Set(newEntries.map(key));
+  const row = st.relation.items[rowIdx];
+  if (!row) return;
+  const rowId = String(row[0]);
+  const relationName = st.relation.name || '';
+  oldEntries.filter((item) => !newKeys.has(key(item))).forEach((item) => {
+    syncCounterpartAssociation(item.entity, item.foreignKey, relationName, rowId, 'remove', counterpartFor(item.entity));
+  });
+  newEntries.filter((item) => !oldKeys.has(key(item))).forEach((item) => {
+    syncCounterpartAssociation(item.entity, item.foreignKey, relationName, rowId, 'add', counterpartFor(item.entity));
+  });
 }
 
 /**

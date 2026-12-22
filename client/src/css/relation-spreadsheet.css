@@ -237,3 +237,21 @@
   background: var(--background, #fff);
   color: var(--foreground, #222);
 }
+
+.spreadsheet-table td .ss-inline-editor {
+  min-width: 100%;
+  width: max-content;
+  max-width: min(32rem, 80vw);
+}
+
+.spreadsheet-table td .ss-inline-editor input,
+.spreadsheet-table td .ss-inline-editor select,
+.spreadsheet-table td .ss-inline-editor textarea {
+  box-sizing: border-box;
+  max-width: min(32rem, 80vw);
+}
+
+.spreadsheet-table td .ss-inline-editor textarea {
+  min-width: 12rem;
+  min-height: 3.5rem;
+}
