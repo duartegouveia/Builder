@@ -39,7 +39,9 @@ export async function setupVite(server, app) {
 
     try {
       let htmlFile = "relation.html";
-      if (url === "/logic.html" || url.startsWith("/logic.html?")) {
+      if (url === "/sheet-training.html") {
+        htmlFile = "sheet-training.html";
+      } else if (url === "/logic.html" || url.startsWith("/logic.html?")) {
         htmlFile = "logic.html";
       } else if (url === "/logic-builder.html" || url.startsWith("/logic-builder.html?")) {
         htmlFile = "index.html";

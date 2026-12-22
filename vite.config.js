@@ -55,6 +55,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: path.resolve(__dirname, "client", "index.html"),
+        training: path.resolve(__dirname, "client", "sheet-training.html"),
         relation: path.resolve(__dirname, "client", "relation.html"),
         logic: path.resolve(__dirname, "client", "logic.html"),
         keyboard: path.resolve(__dirname, "client", "keyboard.html"),

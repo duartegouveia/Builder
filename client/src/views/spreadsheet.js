@@ -336,7 +336,7 @@ function decorateGrid(st, root) {
   if (!table) return;
 
   const thead = table.querySelector('thead');
-  const headerRow = thead ? thead.querySelector('tr') : null;
+  const headerRow = thead?.querySelector('.relation-th-index')?.closest('tr') || thead?.querySelector('tr');
   if (!headerRow) return;
 
   // Force the index (row-number) column visible — the spreadsheet always needs it.

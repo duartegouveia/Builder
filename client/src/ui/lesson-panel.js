@@ -1,3 +1,5 @@
+import { isSheetLesson } from '../lessons/sheet-catalog.js';
+import { sheetCompletion, renderSheetLesson } from '../lessons/sheet-panel.js';
 import { SCHEMA_VERSION, lessonCatalog, progression, actionKey, migrateProgress, mergeProgress } from '../core/lesson-progress.js';
 import { activeRoot, available, liveCheck, inLiveScope, liveMutation } from './lesson-live.js';
 import { createPractice, mountPractice } from './lesson-practice.js';
@@ -485,7 +487,7 @@ export function formatCompletionDate(iso) {
 
 /** Returns the formatted completion date for a lesson, or '' if not completed. */
 export function getLessonCompletionDate(lessonId) {
-  const entry = getCompletedLessons()[lessonId];
+  const entry = isSheetLesson(lessonId) ? sheetCompletion(lessonId) : getCompletedLessons()[lessonId];
   return entry ? formatCompletionDate(entry.date) : '';
 }
 
@@ -503,6 +505,7 @@ export function markLessonCompleted(lessonId) {
 }
 
 export function getLessonStatus(lessonId) {
+  if (isSheetLesson(lessonId)) return sheetCompletion(lessonId) ? 'completed' : 'not_started';
   runClientMigration();
   if (getCompletedLessons()[lessonId]) return 'completed';
   const completed = getCompletedActions();
@@ -738,7 +741,7 @@ function restoreProgressSnapshot(snapshot, panel, st) {
 }
 
 function applyServerUpdate(data) {
-  if (mergeServerProgressIntoCache(data) && _panelOpen) {
+  if (mergeServerProgressIntoCache(data) && _panelOpen && !isSheetLesson(_currentLessonId)) {
     const panel = document.querySelector('.lesson-panel');
     const current = panel?.querySelector('.current')?.dataset.actionId;
     if (panel && !replay && (!current || getCompletedActions()[actionKey(_currentLessonId,current)])) renderPanelContent(panel, _lastSt);
@@ -767,11 +770,13 @@ function openPanelInternal(st) {
     origin =
       st?.container?.querySelector('.always-visible-trigger') ||
       document.querySelector('.always-visible-trigger');
-  runClientMigration();
-  const state = currentProgress();
-  if (state.level > readCache().maxLevel) localStorage.setItem('lesson_max_level', String(state.level));
   _panelOpen = true;
-  syncProgressFromServer();
+  if (!isSheetLesson(_currentLessonId)) {
+    runClientMigration();
+    const state = currentProgress();
+    if (state.level > readCache().maxLevel) localStorage.setItem('lesson_max_level', String(state.level));
+    syncProgressFromServer();
+  }
 
   let panel = document.querySelector('.lesson-panel');
   if (panel) panel.remove();
@@ -860,6 +865,15 @@ function renderPanelContent(panel, st) {
   const focused=panel.contains?.(document.activeElement) && document.activeElement.dataset?.testid;
   panel.className='lesson-panel';
   _lastSt = st;
+  if (isSheetLesson(_currentLessonId)) {
+    protectProject(panel);
+    renderSheetLesson(panel, _currentLessonId, () => {
+      _currentLessonId = null;
+      renderPanelContent(panel, st);
+    }, closeLessonPanel);
+    panel.querySelector('.lesson-back-btn').focus({ preventScroll: true });
+    return;
+  }
   if (_currentLessonId && !canOpen(_currentLessonId)) {
     disarmMilestone();
     _currentLessonId = null;
@@ -1144,7 +1158,7 @@ function attachPanelEvents(panel, st) {
   });
   panel.querySelectorAll('.lesson-item.leaf').forEach((item) => {
     item.addEventListener('click', () => {
-      if (!canOpen(item.dataset.lessonId)) return;
+      if (!isSheetLesson(item.dataset.lessonId) && !canOpen(item.dataset.lessonId)) return;
       disarmMilestone();
       item.focus({ preventScroll: true });
       _currentLessonId = item.dataset.lessonId;

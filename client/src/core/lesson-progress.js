@@ -1,3 +1,4 @@
+import { isSheetLesson } from '../lessons/sheet-catalog.js';
 import { INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON } from '../entities_as_json.js';
 import { getAssociationForeignKey } from './associations.js';
 
@@ -19,10 +20,13 @@ function records(entity) {
   return entity.items.map(row => Object.fromEntries(names.map((key, i) => [key, row[i]])));
 }
 
-export function lessonCatalog(classes = INTERFACE_CLASS_JSON, actions = INTERFACE_CLASS_ACTION_JSON) {
+export function lessonCatalog(classes = INTERFACE_CLASS_JSON, actions = INTERFACE_CLASS_ACTION_JSON, profile = 'regular') {
   const rows = records(classes);
   const parents = new Set(rows.map(row => String(reference(row.parent))));
+  // Training is a separate local balance: neither its points nor its targets
+  // can change an existing account's level or completion percentage.
   const leaves = rows.filter(row => !parents.has(String(row.ID)) && row.Published !== false)
+    .filter(row => profile === 'all' || isSheetLesson(row.ID) === (profile === 'training'))
     .map(row => ({ id: String(row.ID), level: Number(row.Level || 0), points: Number(row.Points || 0), actions: [] }));
   const byId = new Map(leaves.map(l => [l.id, l]));
   const owners = new Map();

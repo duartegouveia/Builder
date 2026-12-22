@@ -1,3 +1,4 @@
+import { sheetLessons, sheetActions } from "./lessons/sheet-catalog.js";
 /**
  * @file entities_as_json.js — Static entity definitions as JSON structures (pure data, no functions).
  *
@@ -8191,6 +8192,8 @@ export const INTERFACE_CLASS_JSON = {
   ]
 };
 
+INTERFACE_CLASS_JSON.items.push(...sheetLessons);
+
 export const INTERFACE_CLASS_ACTION_JSON = {
   "pot": "relation",
   "guid": "",
@@ -8464,6 +8467,8 @@ export const INTERFACE_CLASS_ACTION_JSON = {
     ["-125",{"pot":"relation","guid":"","name":"","columns":{"id":"id","entity":"string","foreign_key":"string"},"rel_options":{"editable":false},"items":[["-1","interface_class","59"]]},{"pt":"Verificar a integridade dos dados existentes","en":"Verify the integrity of existing data","es":"Verificar la integridad de los datos","fr":"Vérifier l'intégrité des données","it":"Verificare l'integrità dei dati","de":"Die Datenintegrität prüfen"},{"v":1,"milestone":{"on":["click"],"target":".btn-validate-keys,.validate-integrity","match":"closest"},"demo":{"steps":[{"target":".btn-validate-keys, .validate-integrity","click":true},{"target":".btn-validate-keys,.validate-integrity","click":false}],"repeatable":true}},4]
   ]
 };
+
+INTERFACE_CLASS_ACTION_JSON.items.push(...sheetActions);
 
 export const INTERFACE_CLASS_ACTION_USER_JSON = {
   "pot": "relation",

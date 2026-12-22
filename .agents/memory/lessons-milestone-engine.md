@@ -30,3 +30,8 @@ The entity (inline Guide cell), not `.local/guides.json`, is the source of truth
 - Treat the historical balance as a floor, not credit to add to the union of lessons. Migrate each device separately before combining histories.
 **Why:** An old shared action timestamp cannot be attributed using evidence from a different device or a later session. Keep unresolved timestamps separate even after a learner repeats the step.
 **How to apply:** Exercise HTTP progress tests against a disposable database only; never use a global reset for isolation. A local socket-only PostgreSQL cluster needs the node-postgres Drizzle adapter in place of the managed WebSocket driver during tests.
+
+## Local spreadsheet practice
+Keep practice credit independent from the synced course, even when both are listed together in Aulas.
+**Why:** The learner must be able to start in any order without unlocking unrelated units, changing existing levels or sending training results to services.
+**How to apply:** Count points and calculate thresholds within each profile separately. Use a fresh practice context on restart but keep the current one across a demonstration. Browser checks of the training frame in development can show a blocked live-reload socket: the network ban is intentional.

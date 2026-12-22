@@ -127,11 +127,11 @@ import { getAssociationForeignKey, getAssociationEntity } from '../client/src/co
 import { lessonCatalog } from '../client/src/core/lesson-progress.js';
 
 test('published lessons have unique steps, valid references, contiguous order and six translations', () => {
-  const { leaves, byId } = lessonCatalog();
-  assert.equal(INTERFACE_CLASS_JSON.items.length, 44);
-  assert.equal(leaves.length, 39);
-  assert.equal(rows.length, 131);
-  assert.equal(new Set(rows.map(row => String(row[idIdx]))).size, 131);
+  const { leaves, byId } = lessonCatalog(undefined, undefined, 'all');
+  assert.equal(INTERFACE_CLASS_JSON.items.length, 53);
+  assert.equal(leaves.length, 47);
+  assert.equal(rows.length, 151);
+  assert.equal(new Set(rows.map(row => String(row[idIdx]))).size, 151);
   const orders = new Map(leaves.map(l => [l.id, []]));
   for (const [id, ref, context, , order] of rows) {
     assert.equal(ref.items.length, 1);

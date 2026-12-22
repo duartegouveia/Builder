@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt" data-sheet-training>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="connect-src 'none'; form-action 'none'; img-src data: blob:; font-src 'self' data:; frame-src 'none'; object-src 'none'"
+    />
+    <title>Folha de Cálculo · treino local</title>
+    <link rel="stylesheet" href="/src/css/relation.css" />
+    <script>
+      // Give imported modules an empty, disposable preferences store before evaluation.
+      for (const name of ['localStorage', 'sessionStorage']) {
+        const values = new Map([
+          ['relation_user', 'Treino'],
+          ['relation_decimal_sep', ','],
+          ['relation_thousands_sep', '.'],
+        ]);
+        Object.defineProperty(window, name, {
+          value: {
+            getItem: (k) => values.get(k) ?? null,
+            setItem: (k, v) => values.set(k, String(v)),
+            removeItem: (k) => values.delete(k),
+            clear: () => values.clear(),
+            key: (i) => [...values.keys()][i],
+            get length() {
+              return values.size;
+            },
+          },
+        });
+      }
+    </script>
+    <script src="/src/relation-translations.js"></script>
+    <script type="module" src="/src/lessons/sheet-frame.js"></script>
+    <style>
+      body {
+        padding: 1rem;
+      }
+      #commands {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      .lesson-hint-icon,
+      .superadmin-options-wrapper,
+      .always-visible-wrapper,
+      .btn-new-quick,
+      .pagination-actions {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="commands"></div>
+    <main class="relation-container"></main>
+  </body>
+</html>

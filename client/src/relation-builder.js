@@ -2242,8 +2242,8 @@ function setupResizeHandle() {
 
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init);
-} else {
-  init();
+// The practice frame needs the injected view dependencies, not app startup or sync.
+if (!document.documentElement.hasAttribute('data-sheet-training')) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 }
