@@ -64,11 +64,22 @@ The Relation Builder is an installable Progressive Web App with offline support.
 ## Verification, Tests & Database Schema
 - **Static check & build**: `npm run check` runs `tsc --noEmit` using the root `tsconfig.json` (covering active TS entry points `server/index.ts`, `script/build.ts`, plus `script/run-tests.js`, `drizzle.config.js`, and imported modules; unused example templates under `*/replit_integrations/` and `shared/models/` are excluded). `npm run build` runs `tsx script/build.ts` to bundle the Vite client and esbuild server (`dist/index.cjs`). Both `typescript` and `tsx` (plus `@types/node` and `@types/express`) are declared in `devDependencies`.
 - **Separated test suites** (`script/run-tests.js`):
-  - `npm run test:unit` — pure JS / jsdom tests (requires neither PostgreSQL nor Chromium).
-  - `npm run test:browser` — headless Chromium print verification (`tests/paper-form-print-browser.test.js`).
-  - `npm run test:db` — PostgreSQL tests (every test that transitively imports `server/db.js`).
-  - `npm test` — full `node --test tests/` suite.
-- **PostgreSQL schema & isolated DB tests**: The Drizzle schema lives in `shared/schema.js` (`users`, `decks`, `deck_favorites`, `deck_favorite_seen`, `progress`, `feedback`, `sync_relations`), configured via `drizzle.config.js` and `server/db.js`. Never run DB tests against production. Point `TEST_DATABASE_URL` at an isolated test database, push the schema (`DATABASE_URL="$TEST_DATABASE_URL" npm run db:push`), and run `npm run test:db`. The runner maps `TEST_DATABASE_URL` to `DATABASE_URL` for child processes and refuses to run when `NODE_ENV=production`, `REPLIT_DEPLOYMENT=1`, or when the target matches `PRODUCTION_DATABASE_URL`.
+  - Discovery recursively scans `tests/` for `.test.js` and `.test.mjs` files while ignoring helper files (such as `tests/helpers/`). `tests/db-pool-cleanup-guard.test.js` shares the same discovery and DB-reachability logic.
+  - `npm run test:unit` — pure JS / jsdom tests; does not require `DATABASE_URL`, `TEST_DATABASE_URL`, or Chromium (database URLs are stripped from child processes).
+  - `npm run test:browser` — real-browser Chromium suites (`tests/*-browser.test.js`); does not require database credentials; blocks with an error before spawning tests if Chromium or browser dependencies (`puppeteer-core`, `pdfjs-dist`) are unavailable.
+  - `npm run test:db` — PostgreSQL tests (every `.test.js` / `.test.mjs` that transitively imports `server/db.js`).
+  - `npm test` — aggregate runner (`node script/run-tests.js all`) that runs `unit`, `browser`, and `db` under the same database safety checks. If Chromium is unavailable in aggregate mode, `browser` is skipped and incomplete coverage is explicitly reported.
+- **PostgreSQL schema, safety guards & disposable DB workflow**:
+  - The Drizzle schema lives in `shared/schema.js` (`users`, `decks`, `deck_favorites`, `deck_favorite_seen`, `progress`, `feedback`, `sync_relations`), configured via `drizzle.config.js` and `server/db.js`.
+  - Both `npm run test:db` and `npm test` refuse to start before opening any connection if `TEST_DATABASE_URL` is unset/blank, if `NODE_ENV=production` or `REPLIT_DEPLOYMENT=1`, or if `TEST_DATABASE_URL` matches `PRODUCTION_DATABASE_URL` or `DATABASE_URL`. Database URLs and credentials are never printed in error messages or logs.
+  - **Disposable PostgreSQL database flow**:
+    1. Provision or create a separate disposable PostgreSQL database (for example, a dedicated Neon branch/database or a temporary database on a PostgreSQL server distinct from the application's `DATABASE_URL`).
+    2. Export `TEST_DATABASE_URL` pointing to that disposable database.
+    3. Initialize the schema on the disposable database before running DB or aggregate tests:
+       `DATABASE_URL="$TEST_DATABASE_URL" npm run db:push`
+    4. Run `npm run test:db` or `npm test` (the runner forwards `TEST_DATABASE_URL` as `DATABASE_URL` only to the DB test child process).
+    5. Drop or discard the temporary database after verification.
+  - **Local adapter connection requirements**: `drizzle.config.js` (`drizzle-kit push`) connects over standard PostgreSQL TCP, whereas `server/db.js` uses `@neondatabase/serverless` (`Pool` with `ws` as `neonConfig.webSocketConstructor`), which connects over **WebSocket** rather than raw TCP port 5432. Against Neon (or Replit's built-in PostgreSQL service), a disposable database URL works directly over WebSocket. Against a plain local TCP-only PostgreSQL server, you must expose it through a Neon-compatible WebSocket-to-TCP proxy (e.g. `wsproxy` / Neon local proxy) for `server/db.js` to connect without modifying the production adapter.
 
 ## External Dependencies
 -   **mathjs**: For mathematical expression parsing, evaluation, and symbolic differentiation.

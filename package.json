@@ -9,7 +9,7 @@
     "build": "tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc --noEmit",
-    "test": "node --test tests/",
+    "test": "node script/run-tests.js all",
     "test:unit": "node script/run-tests.js unit",
     "test:browser": "node script/run-tests.js browser",
     "test:db": "node script/run-tests.js db",
