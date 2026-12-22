@@ -176,8 +176,9 @@ body .min-h-screen .max-w-3xl {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  font-size: var(--text-md);
-  font-weight: 500;
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
+  line-height: var(--type-command-line);
   color: var(--foreground);
   background: transparent;
   border: none;
@@ -358,7 +359,9 @@ body .min-h-screen .max-w-3xl {
 .relation-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
+  line-height: var(--type-data-line);
 }
 
 .relation-table th,
@@ -3412,8 +3415,9 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  font-size: var(--text-md);
-  font-weight: 500;
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
+  line-height: var(--type-command-line);
   color: var(--muted-foreground);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -7153,7 +7157,8 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   border-radius: 6px 6px 0 0;
   background: transparent;
   cursor: pointer;
-  font-size: var(--text-base);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
   color: var(--muted-foreground, var(--slate-500));
   transition: background 0.15s, color 0.15s;
 }
@@ -7165,7 +7170,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--background, var(--white));
   color: var(--foreground, var(--slate-700));
   border-color: var(--border-color, var(--slate-200));
-  font-weight: 600;
+  font-weight: var(--type-command-weight);
 }
 .analysis-subtab-content {
   display: none;
@@ -7764,8 +7769,9 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   padding: 6px 8px;
   background: var(--muted);
   border-radius: 4px;
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: var(--type-section-size);
+  font-weight: var(--type-section-weight);
+  line-height: var(--type-section-line);
   color: var(--foreground);
   user-select: none;
 }
@@ -8946,53 +8952,8 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 
   /* ──────────────────────────────────────────────────
      SECTION 1: Elements inside .relation
-     .relation .X  (0-2-0+)  beats base .X  (0-1-0)
+     Reading-level typography tokens are preserved on mobile.
      ────────────────────────────────────────────────── */
-  .relation {
-    font-size: var(--text-2xs);
-  }
-
-  .relation button,
-  .relation select,
-  .relation input,
-  .relation textarea,
-  .relation label,
-  .relation th,
-  .relation td,
-  .relation a,
-  .relation span,
-  .relation p,
-  .relation li,
-  .relation option,
-  .relation .view-tab,
-  .relation .nav-btn,
-  .relation .quick-search-input,
-  .relation .selection-actions-select,
-  .relation .pagination-info,
-  .relation .pagination-btn,
-  .relation .page-size-select,
-  .relation .stats-value,
-  .relation .stats-label,
-  .relation .filter-tag,
-  .relation .sort-tag,
-  .relation .toast-message,
-  .relation .dialog-label,
-  .relation .dialog-input,
-  .relation .structure-cell,
-  .relation .accordion-header,
-  .relation .ai-message,
-  .relation .pivot-cell,
-  .relation .saved-view-item,
-  .relation .analysis-value,
-  .relation .card-field-label,
-  .relation .card-field-value,
-  .relation .breadcrumb-item,
-  .relation .operation-log-entry,
-  .relation .bin-label,
-  .relation .cond-format-rule {
-    font-size: var(--text-2xs);
-  }
-
   .relation button,
   .relation .view-tab,
   .relation .nav-btn,
@@ -10964,7 +10925,7 @@ tr.drag-over-bottom {
 .rel-agenda-nav { display: flex; align-items: center; gap: 8px; padding: 8px 0; flex-wrap: wrap; }
 .rel-agenda-nav-btn { padding: 4px 10px; border: 1px solid var(--border-color, var(--slate-300)); background: var(--bg-secondary, var(--slate-100)); border-radius: 4px; cursor: pointer; font-size: var(--text-base); }
 .rel-agenda-nav-btn:hover { background: var(--bg-hover, var(--slate-200)); }
-.rel-agenda-title { font-weight: 600; font-size: var(--text-md); min-width: 140px; text-align: center; }
+.rel-agenda-title { font-family: var(--font-sans); font-weight: var(--type-section-weight); font-size: var(--type-section-size); min-width: 140px; text-align: center; }
 .rel-agenda-modes { display: flex; gap: 4px; margin-left: auto; }
 .rel-agenda-mode-btn { padding: 4px 10px; border: 1px solid var(--border-color, var(--slate-300)); background: var(--bg-secondary, var(--slate-100)); border-radius: 4px; cursor: pointer; font-size: var(--text-sm); text-transform: capitalize; }
 .rel-agenda-mode-btn:hover { background: var(--bg-hover, var(--slate-200)); }

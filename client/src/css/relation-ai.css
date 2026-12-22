@@ -16,8 +16,9 @@
   background: var(--palette-3-alpha-5);
   border-bottom: 2px solid var(--palette-3-tint-2);
   font-family: var(--font-sans);
-  font-size: var(--text-base);
-  font-weight: var(--font-semibold);
+  font-size: var(--type-section-size);
+  font-weight: var(--type-section-weight);
+  line-height: var(--type-section-line);
   color: var(--palette-3-shade-2);
   letter-spacing: 0.02em;
 }
@@ -34,7 +35,8 @@
   background: var(--surface-subtle);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   line-height: 1.7;
   color: var(--foreground);
   position: relative;
@@ -159,14 +161,18 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .ai-question-input:focus {
-  outline: none;
   border-color: var(--palette-1);
   box-shadow: var(--shadow-focus);
+}
+
+.ai-question-input:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .ai-filter-result {
@@ -208,7 +214,8 @@
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   overflow-wrap: anywhere;
 }
 .ai-scope-row, .ai-fields, .ai-status-row {

@@ -9,6 +9,68 @@ body .min-h-screen .max-w-3xl {
   max-width: 100%;
 }
 
+/* ===== Relation Builder Reading-Level Typography & Focus Baseline ===== */
+h1, h2, h3, h4, h5, h6,
+.relation h1, .relation h2, .relation h3, .relation h4, .relation h5, .relation h6,
+.relation .card-title {
+  font-family: var(--font-sans);
+}
+
+.relation h2,
+.relation .card-title {
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-line);
+}
+
+.header-page-nav .btn svg,
+.relation button svg,
+.view-tab svg {
+  flex-shrink: 0;
+}
+
+.header-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.header-controls-bar h1 {
+  font-family: var(--font-sans);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-line);
+}
+
+.header-page-nav .btn,
+.relation .btn,
+.relation .btn-sm,
+.preferences-dialog .btn,
+.preferences-dialog .btn-sm {
+  font-family: var(--font-sans);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
+  line-height: var(--type-command-line);
+}
+
+:is(
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary,
+  [tabindex]:not([tabindex="-1"]),
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"]
+):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--palette-1));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
 /* Hidden class for conditional visibility */
 .hidden {
   display: none !important;
@@ -117,8 +179,10 @@ body .min-h-screen .max-w-3xl {
 }
 
 .detail-panel-title {
-  font-weight: var(--font-semibold);
-  font-size: var(--text-md);
+  font-family: var(--font-sans);
+  font-weight: var(--type-title-weight);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
   color: var(--foreground);
 }
 

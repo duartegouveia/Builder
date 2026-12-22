@@ -30,7 +30,7 @@
   border: 1px solid var(--border);
   border-top: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
   flex-wrap: wrap;
 }
 
@@ -120,11 +120,12 @@
   border: none;
   padding: 0;
   margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--font-semibold);
+  font-family: var(--font-sans);
+  font-size: var(--type-section-size);
+  font-weight: var(--type-section-weight);
   color: var(--foreground);
   cursor: pointer;
-  line-height: 1.3;
+  line-height: var(--type-section-line);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -133,7 +134,11 @@
 .data-card-title:focus-visible {
   color: var(--primary);
   text-decoration: underline;
-  outline: none;
+}
+
+.data-card-title:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--palette-1));
+  outline-offset: var(--focus-ring-offset, 2px);
 }
 
 .data-card-body {
@@ -152,7 +157,9 @@
 }
 
 .data-card-id {
-  font-size: var(--text-xs);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   color: var(--muted-foreground);
   flex-shrink: 0;
   white-space: nowrap;
@@ -168,8 +175,9 @@
 }
 
 .data-card-label {
-  font-size: var(--text-xs);
-  font-weight: var(--font-semibold);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   color: var(--muted-foreground);
   flex-shrink: 0;
 }
@@ -218,15 +226,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-base);
-  line-height: 1.4;
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
+  line-height: var(--type-data-line);
 }
 
 .field-tagline-label {
-  font-weight: var(--font-semibold);
+  font-weight: var(--type-note-weight);
   color: var(--palette-4-shade-1);
   text-transform: uppercase;
-  font-size: var(--text-xs);
+  font-size: var(--type-note-size);
   letter-spacing: 0.4px;
   flex-shrink: 0;
 }
@@ -237,11 +246,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-  font-weight: var(--font-medium);
+  font-weight: var(--type-data-weight);
 }
 
 .data-card-value {
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
+  line-height: var(--type-data-line);
   color: var(--foreground);
   white-space: normal;
   overflow-wrap: anywhere;
@@ -255,6 +266,8 @@
   align-items: center;
   gap: var(--space-3);
   color: var(--muted-foreground);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
 }
 
 .cards-info-visible {
@@ -282,13 +295,14 @@
 }
 
 .cards-pagination button {
-  width: 28px;
-  height: 28px;
-  padding: 0;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.35rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-sm);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
 }
 
 .cards-pagination span {
@@ -301,7 +315,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);
-  font-size: var(--text-base);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
 }
 
 .cards-actions {
@@ -314,7 +329,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);
-  font-size: var(--text-base);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
   cursor: pointer;
 }
 

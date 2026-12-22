@@ -1,5 +1,6 @@
 /* ===== Shared View Typography Baseline (matches Table tab) ===== */
 .view-table,
+.view-spreadsheet,
 .view-cards,
 .view-agenda,
 .view-pivot,
@@ -8,9 +9,19 @@
 .view-saved,
 .view-structure {
   font-family: var(--font-sans);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
+  line-height: var(--type-data-line);
 }
 
+.view-table button,
+.view-table input,
+.view-table select,
+.view-table textarea,
+.view-spreadsheet button,
+.view-spreadsheet input,
+.view-spreadsheet select,
+.view-spreadsheet textarea,
 .view-cards button,
 .view-cards input,
 .view-cards select,
@@ -61,8 +72,9 @@
 .view-analysis .correlation-section-header {
   display: block;
   font-family: var(--font-sans);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-base);
+  font-weight: var(--type-section-weight);
+  font-size: var(--type-section-size);
+  line-height: var(--type-section-line);
   color: var(--palette-3-shade-2);
   margin-bottom: var(--space-2);
   text-transform: uppercase;
@@ -123,7 +135,8 @@
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   line-height: 1.6;
   color: var(--palette-4-shade-2);
   flex: 1;
@@ -147,7 +160,8 @@
 }
 
 .ai-dynamic-notice {
-  font-size: var(--text-sm);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
   color: var(--text-muted);
   margin-bottom: var(--space-2);
 }
@@ -158,7 +172,8 @@
 
 .btn-load-model-comparison {
   margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
 }
 
 .ai-comparison-loading {
@@ -245,8 +260,9 @@
 }
 
 .pivot-config-row label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   color: var(--muted-foreground);
   text-transform: uppercase;
 }
@@ -255,7 +271,8 @@
   padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   min-width: 150px;
 }
 
@@ -273,7 +290,8 @@
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
 }
 
 .pivot-value-item button {
@@ -293,7 +311,8 @@
 .pivot-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
 }
 
 .pivot-table th,
@@ -340,8 +359,9 @@
 }
 
 .correlation-config-row label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   color: var(--muted-foreground);
   text-transform: uppercase;
 }
@@ -352,7 +372,8 @@
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   line-height: 1.6;
   border-left: 3px solid var(--palette-4);
 }
@@ -371,7 +392,8 @@
 }
 
 .correlation-note {
-  font-size: var(--text-sm);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
   color: var(--muted-foreground);
   font-style: italic;
   margin-top: var(--space-2);
@@ -387,7 +409,8 @@
 }
 
 .correlation-alt-label {
-  font-size: var(--text-sm);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
   color: var(--muted-foreground);
 }
 
@@ -563,8 +586,8 @@
 }
 
 .correlation-section-fields .correlation-config-row label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
   color: var(--muted-foreground);
   text-transform: uppercase;
 }
@@ -575,15 +598,17 @@
 
 .correlation-section-header {
   font-family: var(--font-sans);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-base);
+  font-weight: var(--type-section-weight);
+  font-size: var(--type-section-size);
+  line-height: var(--type-section-line);
   margin-bottom: var(--space-2);
   color: var(--foreground);
   letter-spacing: 0.02em;
 }
 
 .correlation-section-desc {
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   color: var(--muted-foreground);
   margin-bottom: var(--space-2);
 }
@@ -1018,8 +1043,9 @@
 .ai-section-label {
   display: block;
   font-family: var(--font-sans);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-base);
+  font-weight: var(--type-section-weight);
+  font-size: var(--type-section-size);
+  line-height: var(--type-section-line);
   color: var(--palette-1-shade-1);
   margin-bottom: var(--space-2);
   text-transform: uppercase;
@@ -1051,7 +1077,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
   transition: background-color var(--transition-fast);
 }
 
@@ -1102,7 +1129,8 @@
 }
 
 .ai-save-prompt-row select {
-  font-size: var(--text-sm);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

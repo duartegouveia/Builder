@@ -9,7 +9,7 @@
   border: 1px solid var(--border);
   border-top: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
   flex-wrap: wrap;
 }
 
@@ -30,6 +30,9 @@
   display: flex;
   gap: var(--space-3);
   color: var(--muted-foreground);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
 }
 
 .pagination-total {
@@ -73,7 +76,8 @@
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--foreground);
-  font-size: var(--text-base);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
 }
 
 .pagination-nav {
@@ -83,8 +87,9 @@
 }
 
 .btn-page {
-  width: 28px;
-  height: 28px;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.35rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -93,7 +98,8 @@
   background: var(--white);
   color: var(--foreground);
   cursor: pointer;
-  font-size: var(--text-sm);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
 }
 
 .btn-page:hover:not(:disabled) {
@@ -132,7 +138,8 @@
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: var(--text-base);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
   background: var(--background);
   color: var(--foreground);
   cursor: pointer;

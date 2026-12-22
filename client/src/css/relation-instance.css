@@ -42,7 +42,8 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  font-size: var(--text-md);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
   color: var(--muted-foreground);
   border-bottom: 2px solid transparent;
   transition: color var(--transition-fast), border-color var(--transition-fast);
@@ -75,7 +76,8 @@
 .nested-relation-builder-container .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
 }
 
 .nested-relation-builder-container .data-table th,

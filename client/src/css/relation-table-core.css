@@ -48,7 +48,9 @@
 .relation-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
+  line-height: var(--type-data-line);
 }
 
 .relation-table th,
@@ -83,12 +85,14 @@
 }
 
 .relation-col-type {
-  font-size: var(--text-2xs);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   color: var(--muted-foreground);
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .att-mandatory .relation-col-name {
@@ -99,7 +103,9 @@
 }
 
 .att-validation-msg {
-  font-size: var(--text-sm);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   padding: var(--space-1) var(--space-1);
   margin-top: 2px;
   border-radius: var(--radius-xs);
@@ -118,7 +124,9 @@
 }
 
 .att-description {
-  font-size: var(--text-xs);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-line);
   color: var(--muted-foreground);
   font-style: italic;
   margin-top: 2px;
@@ -239,7 +247,8 @@
   color: var(--muted-foreground);
   background: var(--surface-subtle);
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
 }
 
 .relation-table tbody tr:nth-child(even) {
@@ -266,7 +275,9 @@
 .relation-select {
   width: 100%;
   padding: var(--space-1) var(--space-2);
-  font-size: var(--text-base);
+  font-size: var(--type-data-size);
+  font-weight: var(--type-data-weight);
+  line-height: var(--type-data-line);
   border: 1px solid var(--input-border);
   border-radius: var(--input-radius);
   background: var(--input-bg);
@@ -283,9 +294,14 @@
 .relation-input:focus,
 .relation-textarea:focus,
 .relation-select:focus {
-  outline: none;
   border-color: var(--input-border-focus);
   box-shadow: var(--shadow-focus);
+}
+
+.relation-input:focus:not(:focus-visible),
+.relation-textarea:focus:not(:focus-visible),
+.relation-select:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .relation-select {

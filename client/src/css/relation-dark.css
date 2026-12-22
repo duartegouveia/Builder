@@ -498,3 +498,20 @@
 [data-theme="dark"] .feedback-dialog {
   background: var(--surface-raised, #1e1e2e);
 }
+
+/* --- Focus-visible ring in dark mode --- */
+[data-theme="dark"] :is(
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary,
+  [tabindex]:not([tabindex="-1"]),
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"]
+):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--palette-1));
+  outline-offset: var(--focus-ring-offset, 2px);
+}

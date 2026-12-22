@@ -36,6 +36,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--checkbox-accen
 
 input, select, textarea, button {
   color: inherit;
+  font-family: inherit;
 }
 
 html {
@@ -63,8 +64,8 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-h1 { font-size: var(--text-3xl); font-family: var(--font-display); }
-h2 { font-size: var(--text-2xl); font-family: var(--font-display); }
+h1 { font-size: var(--text-3xl); font-family: var(--font-sans); }
+h2 { font-size: var(--text-2xl); font-family: var(--font-sans); }
 h3 { font-size: var(--text-xl); }
 h4 { font-size: var(--text-xl); }
 
@@ -190,6 +191,8 @@ p {
 }
 
 .btn:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--palette-1));
+  outline-offset: var(--focus-ring-offset, 2px);
   box-shadow: var(--shadow-focus);
 }
 

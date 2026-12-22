@@ -6,9 +6,10 @@
   border-radius: var(--btn-radius);
   border: 1px solid var(--border);
   background: var(--background);
-  font-size: var(--text-sm);
+  font-size: var(--type-command-size);
+  font-weight: var(--type-command-weight);
   cursor: pointer;
-  line-height: 1.4;
+  line-height: var(--type-command-line);
   white-space: nowrap;
   color: var(--foreground);
   transition: var(--transition-colors);

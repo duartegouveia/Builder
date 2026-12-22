@@ -1649,7 +1649,7 @@ export function init() {
         newH2.id = 'relation-title-h2';
         newH2.className = 'relation-title-h2';
         newH2.textContent = titleText;
-        newH2.style.cssText = 'margin: 0 0 1rem 0; font-size: 1.5rem; font-weight: 600; color: var(--foreground);';
+        newH2.style.cssText = 'margin: 0 0 1rem 0; font-family: var(--font-sans); font-size: var(--type-title-size); font-weight: var(--type-title-weight); line-height: var(--type-title-line); color: var(--foreground);';
         mainContainer.parentNode.insertBefore(newH2, mainContainer);
       }
     }
