@@ -1,14 +1,16 @@
-import { initRelationInstance } from '../views/relation-instance.js';
+import { initRelationInstance, switchViewForInstance } from '../views/relation-instance.js';
 import { renderSpreadsheet } from '../views/spreadsheet.js';
 import { showMultiEditDialog, showGroupEditDialog } from '../ui/multi-operations.js';
+import { showRowEditDialog } from '../ui/row-operations.js';
 import { removeUnselectedRows } from '../views/row-selection.js';
 import { createSavedSnapshot, restoreSavedSnapshot } from '../views/saved.js';
-import { getSortedIndices } from '../core/state.js';
+import { reinitRelationFromStructure } from '../views/clustering.js';
+import { getSortedIndices, relationInstances } from '../core/state.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 import { milestoneEventArmed, milestoneSyncMatch } from '../ui/lesson-panel.js';
 import { enterDemoMode, isDemoActive, setDemoModeDeps } from '../ui/demo-mode.js';
 import { sheetActions } from './sheet-catalog.js';
-import { observe, trainingRelation, evaluateStep } from './sheet-checks.js';
+import { observe, trainingRelation, initialExemploCopy, evaluateStep } from './sheet-checks.js';
 
 const hints = {
   price: 'Use o teclado na célula de A, não a barra de fórmulas. Neste treino a vírgula separa os decimais (12,50); em Produtos valem as Preferências do navegador.',
@@ -31,9 +33,15 @@ const hints = {
   restore: 'A fotografia de registos deve repor F e o preço original de A, não só o formato.',
   pivot: 'Não use a contagem nem o total geral. Selecione Moeda em linhas e a soma de Preço nos valores.',
   pearson: 'Escolha explicitamente Pearson, não Automático. Use Preço e Dobro, não Taxa.',
+  open_qtd: 'Na vista Estrutura, abra o detalhe do atributo qtd com ▶ ou duplo-clique.',
+  identify_kind: 'Observe o tipo real de qtd na vista Estrutura e escolha number.',
+  set_max_10: 'Altere o campo Max de qtd para 10 e clique em Guardar/Aplicar no painel.',
+  reject_11: 'Abra um registo em «Testar em dados», escreva 11 em qtd e tente guardar.',
+  accept_10: 'No diálogo de edição, escreva 10 em qtd e guarde o registo.',
+  restore_copy: 'Clique em «Repor cópia inicial» para restaurar estrutura (max = 100) e registos originais.',
 };
 
-export function startSheetSession(id, notify) {
+export function startSheetSession(id, notify, { onExit } = {}) {
   const actions = sheetActions.filter(([, ref]) => getAssociationForeignKey(ref.items[0], ref) === id);
   if (!actions.length) throw new Error('Aula inexistente');
   const session = { id };
@@ -41,7 +49,9 @@ export function startSheetSession(id, notify) {
   const query = (sel) => document.querySelector(sel);
   const st = initRelationInstance(root, trainingRelation(id));
   if (!st) throw new Error('Não foi possível preparar a folha de treino.');
+  const liveSt = () => [...relationInstances.values()].find((s) => s.container === root) || st;
   const commands = query('#commands');
+  let restoreInitialCopy = null;
   if (id === '64') {
     commands.innerHTML =
       '<button class="btn btn-outline" id="parallel">Edição paralela</button><button class="btn btn-outline" id="common">Alteração comum</button>';
@@ -68,16 +78,45 @@ export function startSheetSession(id, notify) {
     query('#format').onclick = () => restoreSavedSnapshot(st, format);
     query('#restore').onclick = () => restoreSavedSnapshot(st, snapshot);
   }
+  if (id === '69') {
+    session.initialCopy = initialExemploCopy();
+    commands.innerHTML =
+      '<label for="att-kind">Tipo real de qtd: <select id="att-kind" data-testid="select-att-kind"><option value="">—</option><option value="string">string</option><option value="int">int</option><option value="float">float</option><option value="number">number</option></select></label>' +
+      '<button class="btn btn-outline" id="test-data" data-testid="button-test-data">Testar em dados</button>' +
+      '<button class="btn btn-outline" id="restore-copy" data-testid="button-restore-copy">Repor cópia inicial</button>';
+    restoreInitialCopy = () => {
+      const cur = liveSt();
+      const restored = structuredClone(session.initialCopy);
+      cur.relation.columns = restored.columns;
+      cur.relation.items = restored.items;
+      cur.relation.options = restored.options;
+      cur.relation.log = [];
+      reinitRelationFromStructure(cur);
+      tagRows();
+    };
+    query('#test-data').onclick = () => {
+      const cur = liveSt();
+      switchViewForInstance(cur, 'table');
+      showRowEditDialog(cur, 0);
+    };
+    query('#restore-copy').onclick = restoreInitialCopy;
+  }
   let index = 0,
     generation = 0,
     keyboardCell = null,
     demo = false;
   const current = () => actions[index];
   const send = (help = '', success = false, observed = '') => notify({ id: current()[0], help, success, observed });
-  const tagRows = () =>
+  const tagRows = () => {
+    const cur = liveSt();
     root.querySelectorAll('.spreadsheet-table tr[data-row-idx]').forEach((tr) => {
-      tr.dataset.product = st.relation.items[+tr.dataset.rowIdx]?.[0];
+      tr.dataset.product = cur.relation.items[+tr.dataset.rowIdx]?.[0];
     });
+    root.querySelectorAll('.structure-columns-table tbody tr').forEach((tr, i) => {
+      const name = cur.columnNames?.[i];
+      if (name) tr.dataset.attName = name;
+    });
+  };
   function ready() {
     tagRows();
     if (!current()) return;
@@ -101,7 +140,18 @@ export function startSheetSession(id, notify) {
       return;
     }
     demo = true;
-    enterDemoMode(current(), { ID: 0, Guide: 3 }, id, st);
+    enterDemoMode(current(), { ID: 0, Guide: 3 }, id, liveSt());
+  }
+  function hasOpenInternalOverlay() {
+    return !!document.querySelector(
+      '.nested-relation-dialog, .confirm-dialog, .ss-inline-editor, .structure-att-editor, .demo-overlay, .demo-banner, .detail-panel-overlay, [role="dialog"]',
+    );
+  }
+  function onEscape(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (demo || isDemoActive() || hasOpenInternalOverlay()) return;
+    e.preventDefault();
+    onExit?.();
   }
   function detect(e) {
     if (demo || isDemoActive() || !e.target.isConnected || e.isComposing) return;
@@ -131,7 +181,14 @@ export function startSheetSession(id, notify) {
       ready();
       return;
     }
-    const before = observe(st);
+    const curBefore = liveSt();
+    const before = observe(curBefore);
+    const qtdIdx = curBefore.columnNames?.indexOf('qtd') ?? -1;
+    const dlg = e.target.closest('.detail-panel-content, .nested-relation-dialog');
+    const qtdEl =
+      qtdIdx >= 0
+        ? dlg?.querySelector(`input[data-col="${qtdIdx}"], select[data-col="${qtdIdx}"], textarea[data-col="${qtdIdx}"]`)
+        : null;
     const attempt = {
       keyboard: !!td && keyboardCell === td,
       undo: e.ctrlKey || e.metaKey,
@@ -139,14 +196,17 @@ export function startSheetSession(id, notify) {
       col: Number(e.target.closest('th')?.dataset.col),
       command: e.target.closest('.mp-save-all') ? 'mp-save-all' : 'ge-save-all',
       records: e.target.id === 'restore',
+      qtdInput: qtdEl ? qtdEl.value : '',
+      structureTab: !!e.target.closest('.view-tab[data-view="structure"]'),
     };
     const token = ++generation;
     // Capture precedes the grid's commit. Check only the latest attempt after redraw.
     setTimeout(() => {
       if (generation !== token || demo || !root.isConnected) return;
-      if (m.result === 'manual' && attempt.col === 2 && observe(st).order[0]?.direction === 'desc') return;
+      const curAfter = liveSt();
+      if (m.result === 'manual' && attempt.col === 2 && observe(curAfter).order[0]?.direction === 'desc') return;
       tagRows();
-      const verdict = evaluateStep(m.result, st, before, attempt, session);
+      const verdict = evaluateStep(m.result, curAfter, before, attempt, session);
       if (!verdict.ok) {
         const prefix = verdict.observed ? `Lido: ${verdict.observed}. ` : '';
         send(`${prefix}${verdict.hint || hints[m.result]} Pode corrigir ou reiniciar a aula.`, false, verdict.observed || '');
@@ -161,15 +221,19 @@ export function startSheetSession(id, notify) {
       ready();
     }, 0);
   }
-  const events = ['click', 'keydown', 'input', 'change'];
+  const events = ['click', 'dblclick', 'keydown', 'input', 'change'];
   events.forEach((type) => document.addEventListener(type, detect, true));
+  document.addEventListener('keydown', onEscape);
   ready();
   return {
     st,
+    getState: liveSt,
+    restoreInitialCopy,
     showDemo,
     dispose() {
       generation++;
       events.forEach((type) => document.removeEventListener(type, detect, true));
+      document.removeEventListener('keydown', onEscape);
     },
   };
 }

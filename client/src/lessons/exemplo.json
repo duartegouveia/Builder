@@ -1,0 +1,86 @@
+{
+  "pot": "relation",
+  "guid": "",
+  "name": "exemplo",
+  "title": {
+    "pt": "Exemplo · Inventário",
+    "en": "Example · Inventory",
+    "es": "Ejemplo · Inventario",
+    "fr": "Exemple · Inventaire",
+    "it": "Esempio · Inventario",
+    "de": "Beispiel · Inventar"
+  },
+  "columns": {
+    "id": {
+      "attribute_kind": ["id"],
+      "name": {
+        "pt": "ID",
+        "en": "ID",
+        "es": "ID",
+        "fr": "ID",
+        "it": "ID",
+        "de": "ID"
+      }
+    },
+    "artigo": {
+      "attribute_kind": ["string"],
+      "name": {
+        "pt": "Artigo",
+        "en": "Item",
+        "es": "Artículo",
+        "fr": "Article",
+        "it": "Articolo",
+        "de": "Artikel"
+      }
+    },
+    "qtd": {
+      "attribute_kind": ["number"],
+      "name": {
+        "pt": "Quantidade",
+        "en": "Quantity",
+        "es": "Cantidad",
+        "fr": "Quantité",
+        "it": "Quantità",
+        "de": "Menge"
+      },
+      "short_name": {
+        "pt": "Qtd",
+        "en": "Qty",
+        "es": "Cant",
+        "fr": "Qté",
+        "it": "Qtà",
+        "de": "Menge"
+      },
+      "number": {
+        "group": "N0",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "decimal_units": 0,
+        "continuous": false
+      }
+    }
+  },
+  "items": [
+    [1, "Caderno", { "input": "4", "value": 4, "error": null }],
+    [2, "Caneta", { "input": "8", "value": 8, "error": null }],
+    [3, "Lápis", { "input": "6", "value": 6, "error": null }]
+  ],
+  "log": [],
+  "options": {},
+  "rel_options": {
+    "editable": true,
+    "show_natural_order": true,
+    "show_id": true,
+    "show_multicheck": false,
+    "single_item_mode": "dialog",
+    "show_stats": false,
+    "general_view_options": ["Structure", "Table"],
+    "general_always_visible_options": [],
+    "show_templates": false,
+    "uiState": {
+      "sortCriteria": [],
+      "pageSize": 10
+    }
+  }
+}

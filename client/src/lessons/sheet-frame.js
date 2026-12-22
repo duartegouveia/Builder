@@ -7,6 +7,10 @@ const notify = (detail) => {
   frame?.dispatchEvent(new CustomEvent('sheet-step', { detail }));
   window.dispatchEvent(new CustomEvent('sheet-step', { detail }));
 };
+const onExit = () => {
+  frame?.dispatchEvent(new CustomEvent('sheet-exit', { bubbles: true }));
+  window.dispatchEvent(new CustomEvent('sheet-exit'));
+};
 window.sheetDemo = () => session.showDemo();
-const session = startSheetSession(id, notify);
+const session = startSheetSession(id, notify, { onExit });
 window.addEventListener('pagehide', session.dispose, { once: true });

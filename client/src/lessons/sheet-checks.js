@@ -7,8 +7,16 @@ import {
   getUiState,
 } from '../core/state.js';
 import { getDerivedRecordOverride, resolveDerivedCell } from '../core/derived.js';
+import { getNumberConfig, parseNumberInput, validateNumberValue } from '../core/validation.js';
+import { getActiveKind } from '../core/column-introspection.js';
+import exemploData from './exemplo.json' with { type: 'json' };
+
+export function initialExemploCopy() {
+  return structuredClone(exemploData);
+}
 
 export function trainingRelation(id) {
+  if (String(id) === '69') return initialExemploCopy();
   const columns = { id: 'id', Produto: 'string', Preço: 'float', Taxa: 'int', Moeda: 'string', Código: 'string' };
   const items = [...'ABCDEF'].map((name, i) => [
     i + 1,
@@ -51,11 +59,35 @@ export function trainingRelation(id) {
   };
 }
 
+function getOpenStructureAttribute(st) {
+  const panel = st?.container?.querySelector('.view-structure');
+  if (!panel || !panel.querySelector('.structure-att-editor')) return null;
+  const openBtn = panel.querySelector('.structure-row-detail.open');
+  const tr = openBtn?.closest('tr');
+  if (tr?.dataset.attName) return tr.dataset.attName;
+  const nameCell = tr?.querySelector('.struct-col-name');
+  if (nameCell) {
+    const input = nameCell.querySelector('input');
+    return (input ? input.value : nameCell.textContent || '').trim() || null;
+  }
+  return null;
+}
+
+function numericCellValue(raw) {
+  if (raw == null || raw === '') return null;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === 'object' && 'value' in raw) return typeof raw.value === 'number' && Number.isFinite(raw.value) ? raw.value : null;
+  const n = Number(String(raw).trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
 export function observe(st) {
   const rows = st.relation.items;
   const ids = (indices) => Array.from(indices, (i) => rows[i]?.[0]);
+  const qtdCol = st.relation.columns?.qtd;
   return {
     rows: rows.map((row) => row.slice()),
+    columns: structuredClone(st.relation.columns || {}),
     sorted: ids(getSortedIndices(st)),
     selected: ids(getSelectedRows(st)).sort(),
     search: getQuickSearchText(st),
@@ -69,6 +101,10 @@ export function observe(st) {
     log: st.relation.log.length,
     undo: st._ssUndoStack?.at(-1),
     formula: st.relation.columns.Dobro?.derived?.formula,
+    qtdKind: qtdCol ? getActiveKind(qtdCol) : null,
+    qtdMax: qtdCol?.number?.max ?? null,
+    openAtt: getOpenStructureAttribute(st),
+    hasEditor: !!st.container?.querySelector('.structure-att-editor'),
   };
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -473,6 +509,119 @@ export function evaluateStep(result, st, before, attempt, session) {
       return fail(
         observed,
         missing.length ? `Falta ajustar na correlação: ${missing.join('; ')}.` : 'Calcule a correlação de Pearson para confirmar r = 1.',
+      );
+    }
+    case 'open_qtd': {
+      if (after.hasEditor && after.openAtt === 'qtd' && after.qtdKind === 'number') return pass();
+      const observed = `atributo aberto = ${after.openAtt || 'nenhum'}`;
+      if (after.openAtt && after.openAtt !== 'qtd') {
+        return fail(observed, `Abriu o atributo ${after.openAtt}; abra o detalhe do atributo qtd na vista Estrutura.`);
+      }
+      return fail(observed, 'Abrir apenas o painel de Estrutura não chega; abra o detalhe do atributo qtd com ▶ ou duplo-clique.');
+    }
+    case 'identify_kind': {
+      const realKind = after.qtdKind;
+      if (realKind === 'number' && attempt.value === realKind) return pass();
+      const observed = `tipo escolhido = ${fmtVal(attempt.value)} (tipo real = ${fmtVal(realKind)})`;
+      if (attempt.value === 'int') {
+        return fail(observed, 'Os valores 4, 8 e 6 são inteiros, mas o tipo real de qtd em Estrutura é number (que suporta min/max).');
+      }
+      return fail(observed, 'Inspecione o tipo real de qtd na vista Estrutura e selecione number.');
+    }
+    case 'set_max_10': {
+      if (after.qtdKind === 'number' && before.qtdMax !== 10 && after.qtdMax === 10) return pass();
+      const observed = `number.max = ${fmtVal(after.qtdMax)}`;
+      if (attempt.structureTab || after.qtdMax === before.qtdMax) {
+        return fail(observed, 'Nenhuma alteração efetiva foi aplicada no modelo; altere Max de qtd para 10 e clique em Guardar/Aplicar.');
+      }
+      return fail(observed, `O máximo no modelo ficou em ${fmtVal(after.qtdMax)}; defina number.max = 10 em qtd e aplique.`);
+    }
+    case 'reject_11': {
+      const qtdCol = st.relation.columns?.qtd;
+      const cfg = getNumberConfig(qtdCol);
+      const errors11 = validateNumberValue(parseNumberInput('11', cfg), cfg);
+      const triedVal = numericCellValue(attempt.qtdInput);
+      const qtdIdx = st.columnNames.indexOf('qtd');
+      const rowsUnchanged = same(after.rows, before.rows);
+      const anyElevenSaved = qtdIdx >= 0 && after.rows.some((row) => numericCellValue(row[qtdIdx]) === 11);
+      if (
+        after.qtdMax === 10 &&
+        triedVal === 11 &&
+        errors11.includes('value_above_max') &&
+        rowsUnchanged &&
+        !anyElevenSaved
+      ) {
+        return pass();
+      }
+      if (anyElevenSaved || !errors11.includes('value_above_max')) {
+        return fail(
+          `valor 11 aceite (number.max = ${fmtVal(after.qtdMax)})`,
+          'O valor 11 foi aceite pela validação em vez de recusado; confirme que number.max = 10 está aplicado no modelo.',
+        );
+      }
+      if (triedVal !== 11) {
+        return fail(
+          `valor testado = ${fmtVal(attempt.qtdInput)}`,
+          'Introduza exatamente 11 no campo qtd e tente guardar para confirmar a recusa acima do máximo 10.',
+        );
+      }
+      return fail(
+        `valor = ${fmtVal(attempt.qtdInput)}, number.max = ${fmtVal(after.qtdMax)}`,
+        'A validação deve recusar 11 sem gravar o registo no modelo.',
+      );
+    }
+    case 'accept_10': {
+      const qtdCol = st.relation.columns?.qtd;
+      const cfg = getNumberConfig(qtdCol);
+      const errors10 = validateNumberValue(parseNumberInput('10', cfg), cfg);
+      const triedVal = numericCellValue(attempt.qtdInput);
+      const qtdIdx = st.columnNames.indexOf('qtd');
+      const savedTenRow =
+        qtdIdx >= 0 &&
+        after.rows.some(
+          (row, i) => numericCellValue(row[qtdIdx]) === 10 && numericCellValue(before.rows[i]?.[qtdIdx]) !== 10,
+        );
+      if (after.qtdMax === 10 && triedVal === 10 && errors10.length === 0 && savedTenRow) {
+        return pass();
+      }
+      if (triedVal !== 10) {
+        return fail(
+          `valor tentado = ${fmtVal(attempt.qtdInput)}`,
+          'Introduza exatamente 10 em qtd e guarde para confirmar que o valor limite é aceite.',
+        );
+      }
+      return fail(
+        `qtd = ${fmtVal(qtdIdx >= 0 ? numericCellValue(after.rows[0]?.[qtdIdx]) : null)}, number.max = ${fmtVal(after.qtdMax)}`,
+        'O valor 10 não ficou gravado no modelo; confirme a gravação com qtd = 10.',
+      );
+    }
+    case 'restore_copy': {
+      const initial = session.initialCopy || initialExemploCopy();
+      const structureRestored = same(after.columns, initial.columns);
+      const itemsRestored = same(after.rows, initial.items);
+      const hadChangesBefore = !same(before.columns, initial.columns) || !same(before.rows, initial.items);
+      if (hadChangesBefore && structureRestored && itemsRestored) return pass();
+      if (!structureRestored && !itemsRestored) {
+        return fail(
+          `number.max = ${fmtVal(after.qtdMax)}, registos = não repostos`,
+          'A reposição não restaurou nem a estrutura nem os registos; use «Repor cópia inicial».',
+        );
+      }
+      if (!structureRestored) {
+        return fail(
+          `number.max = ${fmtVal(after.qtdMax)}, registos = repostos`,
+          'A reposição ficou incompleta: a estrutura inicial de qtd (number.max = 100) não foi restaurada.',
+        );
+      }
+      if (!itemsRestored) {
+        return fail(
+          `number.max = ${fmtVal(after.qtdMax)}, registos = não repostos`,
+          'A reposição ficou incompleta: os registos originais de exemplo.json não foram restaurados.',
+        );
+      }
+      return fail(
+        'estado já igual à cópia inicial',
+        'Altere primeiro a estrutura e os dados antes de confirmar a reposição da cópia inicial.',
       );
     }
     default:

@@ -7176,6 +7176,16 @@ export function showRowEditDialog(st, rowIdx) {
               let value;
               if (type === 'boolean') {
                 value = input.checked;
+              } else if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+                const numInput = input.matches && input.matches('input')
+                  ? input
+                  : (container.querySelector(`input.number-input[data-col="${colIdx}"], input[data-col="${colIdx}"]`) || input);
+                const numAtt = getAtt(st, colIdx);
+                if (numAtt && numAtt.number && typeof numAtt.number === 'object') {
+                  value = (!numInput || numInput.value === '') ? null : parseNumberInput(numInput.value, getNumberConfig(numAtt));
+                } else {
+                  value = numInput ? numInput.value : '';
+                }
               } else if (type === 'int') {
                 value = input.value === '' ? null : parseInt(input.value);
               } else if (type === 'float') {

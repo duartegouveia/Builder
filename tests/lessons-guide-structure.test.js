@@ -128,10 +128,10 @@ import { lessonCatalog } from '../client/src/core/lesson-progress.js';
 
 test('published lessons have unique steps, valid references, contiguous order and six translations', () => {
   const { leaves, byId } = lessonCatalog();
-  assert.equal(INTERFACE_CLASS_JSON.items.length, 53);
-  assert.equal(leaves.length, 47);
-  assert.equal(rows.length, 151);
-  assert.equal(new Set(rows.map(row => String(row[idIdx]))).size, 151);
+  assert.equal(INTERFACE_CLASS_JSON.items.length, 54);
+  assert.equal(leaves.length, 48);
+  assert.equal(rows.length, 157);
+  assert.equal(new Set(rows.map(row => String(row[idIdx]))).size, 157);
   const classCols = Object.keys(INTERFACE_CLASS_JSON.columns);
   const classIdIdx = classCols.indexOf('ID');
   const classParentIdx = classCols.indexOf('parent');

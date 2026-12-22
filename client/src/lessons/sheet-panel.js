@@ -1,8 +1,16 @@
-import { sheetActions, sheetLessons } from './sheet-catalog.js';
+import { sheetActions, sheetLessons, sheetStepMeta } from './sheet-catalog.js';
 import { lessonCatalog, progression } from '../core/lesson-progress.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 
 const label = (text) => text[window.currentLang] || text.pt;
+const hintLabel = {
+  pt: 'Pista',
+  en: 'Hint',
+  es: 'Pista',
+  fr: 'Indice',
+  it: 'Suggerimento',
+  de: 'Hinweis',
+};
 export function renderSheetLesson(panel, id, back, close, { getProgress, onComplete } = {}) {
   const lesson = sheetLessons.find((row) => row[0] === id);
   const steps = sheetActions.filter(([, ref]) => getAssociationForeignKey(ref.items[0], ref) === id);
@@ -34,9 +42,19 @@ export function renderSheetLesson(panel, id, back, close, { getProgress, onCompl
         (
           [action, , context],
           i,
-        ) => `<div class="lesson-action-item ${i === index ? 'current' : i < index ? 'completed' : 'locked'}" data-action-id="${action}">
+        ) => {
+          const meta = i === index ? sheetStepMeta.get(String(action)) : null;
+          const explanationHtml = meta?.explanation
+            ? `<p class="lesson-step-explanation" data-testid="lesson-step-explanation">${label(meta.explanation)}</p>`
+            : '';
+          const hintHtml = meta?.hint
+            ? `<details class="lesson-step-hint" data-testid="lesson-step-hint" open><summary>${label(hintLabel)}</summary><p>${label(meta.hint)}</p></details>`
+            : '';
+          return `<div class="lesson-action-item ${i === index ? 'current' : i < index ? 'completed' : 'locked'}" data-action-id="${action}">
       <span>${i < index ? '✓' : i + 1}</span><span class="lesson-action-context">${label(context)}</span>
-      ${i === index ? `<button disabled class="lesson-show-me-btn" data-testid="show-me-${action}">▶ ${window.t('relation.lessons.show_me')}</button>` : ''}</div>`,
+      ${explanationHtml}${hintHtml}
+      ${i === index ? `<button disabled class="lesson-show-me-btn" data-testid="show-me-${action}">▶ ${window.t('relation.lessons.show_me')}</button>` : ''}</div>`;
+        },
       )
       .join('');
     const show = find('.lesson-show-me-btn');
@@ -59,6 +77,10 @@ export function renderSheetLesson(panel, id, back, close, { getProgress, onCompl
       }
     }
     draw();
+  });
+  frame.addEventListener('sheet-exit', () => {
+    if (!frame.isConnected) return;
+    back();
   });
   draw();
   frame.src = '/sheet-training.html#' + id;

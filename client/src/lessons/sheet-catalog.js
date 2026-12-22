@@ -23,15 +23,17 @@ const course = text(
 );
 export const sheetLessons = [['60', course, '0', ref(1), ref(), 5, 0, course]];
 export const sheetActions = [];
+export const sheetStepMeta = new Map();
 function lesson(id, title, steps) {
   const label = text(title);
   sheetLessons[0][4] = ref(...sheetLessons.slice(1).map((r) => r[0]), id);
   sheetLessons.push([String(id), label, '0', ref(60), ref(), id - 60, 5, steps[0][2]]);
-  steps.forEach(([key, result, context, target, targets, on = 'click', keys], i) => {
-    const milestone = { result, target, match: 'closest', on: [on] };
+  steps.forEach(([key, result, context, target, targets, on = 'click', keys, meta], i) => {
+    const milestone = { result, target, match: 'closest', on: Array.isArray(on) ? on : [on] };
     if (keys) milestone.key = keys;
     const demo = { repeatable: true, steps: targets.map((target) => ({ target, click: true })) };
     sheetActions.push([String(key), ref(id), context, { v: 1, milestone, demo }, i + 1]);
+    if (meta) sheetStepMeta.set(String(key), meta);
   });
 }
 
@@ -273,6 +275,126 @@ lesson(
       ),
       '.btn-calculate-corr',
       ['.corr-col-x', '.corr-col-y', '.corr-method', '.btn-calculate-corr'],
+    ],
+  ],
+);
+lesson(
+  69,
+  '9 · Alteração segura de atributo|9 · Safe attribute change|9 · Cambio seguro de atributo|9 · Modification sûre d’attribut|9 · Modifica sicura di attributo|9 · Sichere Attributänderung',
+  [
+    [
+      -321,
+      'open_qtd',
+      text(
+        'Na vista Estrutura, abra o detalhe do atributo qtd (botão ▶ ou duplo-clique na linha qtd).|In Structure view, open the qtd attribute detail (▶ button or double-click the qtd row).|En la vista Estructura, abre el detalle del atributo qtd (botón ▶ o doble clic en la fila qtd).|Dans la vue Structure, ouvrez le détail de l’attribut qtd (bouton ▶ ou double-clic sur la ligne qtd).|Nella vista Struttura, apri il dettaglio dell’attributo qtd (pulsante ▶ o doppio clic sulla riga qtd).|Öffne in der Strukturansicht das Detail des Attributs qtd (Schaltfläche ▶ oder Doppelklick auf die Zeile qtd).',
+      ),
+      '.structure-row-detail,.structure-columns-table tbody tr,.view-tab[data-view="structure"]',
+      ['[data-att-name="qtd"] .structure-row-detail'],
+      ['click', 'dblclick'],
+      undefined,
+      {
+        hint: text(
+          'Localize a linha qtd na tabela da vista Estrutura e clique no botão ▶ à direita.|Find the qtd row in the Structure table and click the ▶ button on the right.|Busca la fila qtd en la tabla de Estructura y pulsa el botón ▶ a la derecha.|Repérez la ligne qtd dans le tableau Structure et cliquez sur le bouton ▶ à droite.|Trova la riga qtd nella tabella Struttura e fai clic sul pulsante ▶ a destra.|Finde die Zeile qtd in der Strukturtabelle und klicke rechts auf ▶.',
+        ),
+        explanation: text(
+          'Antes de alterar uma restrição, inspecione o atributo exato no painel de Estrutura em vez de assumir a sua configuração.|Before changing a constraint, inspect the exact attribute in Structure instead of guessing its configuration.|Antes de cambiar una restricción, inspecciona el atributo exacto en Estructura en lugar de asumir su configuración.|Avant de modifier une contrainte, inspectez l’attribut exact dans Structure plutôt que de supposer sa configuration.|Prima di modificare un vincolo, ispeziona l’attributo esatto in Struttura anziché ipotizzarne la configurazione.|Prüfe vor einer Regeländerung das genaue Attribut in der Struktur, statt seine Konfiguration zu raten.',
+        ),
+      },
+    ],
+    [
+      -322,
+      'identify_kind',
+      text(
+        'Observe o tipo real de qtd no detalhe aberto e selecione-o em «Tipo real de qtd».|Check the real kind of qtd in the open detail panel and select it in “Tipo real de qtd”.|Observa el tipo real de qtd en el detalle abierto y selecciónalo en «Tipo real de qtd».|Observez le vrai type de qtd dans le panneau ouvert et sélectionnez-le dans « Tipo real de qtd ».|Osserva il tipo reale di qtd nel pannello aperto e selezionalo in «Tipo real de qtd».|Prüfe den echten Typ von qtd im Detailbereich und wähle ihn unter „Tipo real de qtd“ aus.',
+      ),
+      '#att-kind',
+      ['#att-kind'],
+      'change',
+      undefined,
+      {
+        hint: text(
+          'Valores inteiros (4, 8, 6) não significam tipo int: confirme na etiqueta de tipo que qtd é number.|Whole numbers (4, 8, 6) do not mean int: confirm in the kind badge that qtd is number.|Valores enteros (4, 8, 6) no implican int: confirma en la etiqueta que qtd es number.|Des entiers (4, 8, 6) ne veulent pas dire int : vérifiez dans l’étiquette que qtd est number.|Valori interi (4, 8, 6) non implicano int: verifica nell’etichetta che qtd è number.|Ganze Zahlen (4, 8, 6) bedeuten nicht int: prüfe im Typ-Feld, dass qtd den Typ number hat.',
+        ),
+        explanation: text(
+          'O tipo number suporta grupo numérico, mínimo e máximo configuráveis, ao contrário de int simples.|The number kind supports configurable numeric group, minimum and maximum bounds, unlike plain int.|El tipo number admite grupo numérico, mínimo y máximo configurables, a diferencia de int simple.|Le type number gère un groupe numérique ainsi que des bornes min et max configurables, contrairement à int.|Il tipo number supporta gruppo numerico, minimo e massimo configurabili, a differenza di int semplice.|Der Typ number unterstützt Zahlengruppe sowie konfigurierbare Min- und Max-Grenzen, anders als einfaches int.',
+        ),
+      },
+    ],
+    [
+      -323,
+      'set_max_10',
+      text(
+        'Nas propriedades de number de qtd, altere Max para 10 e clique em Guardar/Aplicar.|In qtd’s number properties, change Max to 10 and click Save/Apply.|En las propiedades de number de qtd, cambia Max a 10 y pulsa Guardar/Aplicar.|Dans les propriétés number de qtd, changez Max en 10 puis cliquez sur Enregistrer/Appliquer.|Nelle proprietà number di qtd, imposta Max a 10 e premi Salva/Applica.|Ändere in den number-Eigenschaften von qtd Max auf 10 und klicke auf Speichern/Anwenden.',
+      ),
+      '.structure-btn-apply,.structure-row-save,.view-tab[data-view="structure"]',
+      ['[data-att-name="qtd"]'],
+      'click',
+      undefined,
+      {
+        hint: text(
+          'No detalhe de qtd, substitua 100 por 10 no campo Max e confirme no botão ✓ Guardar painel.|In qtd’s detail panel, replace 100 with 10 in the Max field and click ✓ Save panel.|En el detalle de qtd, sustituye 100 por 10 en el campo Max y confirma con ✓ Guardar panel.|Dans le détail de qtd, remplacez 100 par 10 dans le champ Max et validez avec ✓ Enregistrer.|Nel dettaglio di qtd, sostituisci 100 con 10 nel campo Max e conferma con ✓ Salva.|Ersetze im Detail von qtd im Feld Max 100 durch 10 und bestätige mit ✓ Speichern.',
+        ),
+        explanation: text(
+          'Uma alteração só entra em vigor quando é efetivamente aplicada no modelo (columns.qtd.number.max = 10).|A change only takes effect once applied to the model (columns.qtd.number.max = 10).|Un cambio solo surte efecto cuando se aplica realmente en el modelo (columns.qtd.number.max = 10).|Une modification ne prend effet qu’une fois appliquée au modèle (columns.qtd.number.max = 10).|Una modifica ha effetto solo quando viene applicata al modello (columns.qtd.number.max = 10).|Eine Änderung greift erst, wenn sie tatsächlich auf das Modell angewendet wurde (columns.qtd.number.max = 10).',
+        ),
+      },
+    ],
+    [
+      -324,
+      'reject_11',
+      text(
+        'Use «Testar em dados» (ou edite um registo na Tabela), escreva 11 em qtd e tente guardar para confirmar que a validação recusa.|Use “Testar em dados” (or edit a record in Table), enter 11 in qtd and try to save to confirm validation rejects it.|Usa «Testar em dados» (o edita un registro en Tabla), escribe 11 en qtd e intenta guardar para confirmar el rechazo.|Utilisez « Testar em dados » (ou modifiez un enregistrement), saisissez 11 dans qtd et essayez d’enregistrer pour vérifier le refus.|Usa «Testar em dados» (o modifica un record in Tabella), inserisci 11 in qtd e prova a salvare per confermare il rifiuto.|Nutze „Testar em dados“ (oder bearbeite einen Datensatz), gib 11 in qtd ein und versuche zu speichern, um die Ablehnung zu prüfen.',
+      ),
+      '.save-record',
+      ['#test-data'],
+      'click',
+      undefined,
+      {
+        hint: text(
+          'Abra a edição de um registo, coloque 11 no campo Quantidade e clique em Guardar: o erro de máximo deve impedir a gravação.|Open a record for editing, type 11 in Quantity and click Save: the max error must block saving.|Abre la edición de un registro, escribe 11 en Cantidad y pulsa Guardar: el error de máximo debe impedir guardar.|Ouvrez l’édition d’un enregistrement, saisissez 11 dans Quantité et cliquez sur Enregistrer : l’erreur de maximum doit bloquer.|Apri la modifica di un record, digita 11 in Quantità e premi Salva: l’errore di massimo deve bloccare il salvataggio.|Öffne einen Datensatz zum Bearbeiten, gib 11 bei Menge ein und klicke auf Speichern: der Max-Fehler muss blockieren.',
+        ),
+        explanation: text(
+          'Testar um valor fora do limite (11 > 10) prova que a regra protege realmente os dados antes de confiar na alteração.|Testing an out-of-range value (11 > 10) proves the rule actually protects the data before trusting the change.|Probar un valor fuera de límite (11 > 10) demuestra que la regla protege realmente los datos.|Tester une valeur hors limite (11 > 10) prouve que la règle protège réellement les données.|Provare un valore fuori limite (11 > 10) dimostra che la regola protegge davvero i dati.|Ein Wert über dem Limit (11 > 10) beweist, dass die Regel die Daten tatsächlich schützt.',
+        ),
+      },
+    ],
+    [
+      -325,
+      'accept_10',
+      text(
+        'Altere qtd para 10 no diálogo de edição e guarde para confirmar que o valor limite é aceite e gravado.|Change qtd to 10 in the edit dialog and save to confirm the boundary value is accepted and stored.|Cambia qtd a 10 en el diálogo de edición y guarda para confirmar que el límite se acepta y graba.|Changez qtd en 10 dans le dialogue d’édition et enregistrez pour confirmer que la borne est acceptée.|Cambia qtd a 10 nella finestra di modifica e salva per confermare che il limite viene accettato.|Ändere qtd im Bearbeitungsdialog auf 10 und speichere, um zu prüfen, dass der Grenzwert akzeptiert wird.',
+      ),
+      '.save-record',
+      ['#test-data'],
+      'click',
+      undefined,
+      {
+        hint: text(
+          'Substitua 11 por 10 no campo Quantidade e clique em Guardar; o registo deve ficar gravado com 10.|Replace 11 with 10 in Quantity and click Save; the record must be saved with 10.|Sustituye 11 por 10 en Cantidad y pulsa Guardar; el registro debe guardarse con 10.|Remplacez 11 par 10 dans Quantité et enregistrez ; la ligne doit enregistrer 10.|Sostituisci 11 con 10 in Quantità e salva; il record deve salvare 10.|Ersetze 11 durch 10 im Feld Menge und speichere; der Datensatz muss 10 speichern.',
+        ),
+        explanation: text(
+          'Confirmar o valor de fronteira (10) garante que a restrição não ficou demasiado restritiva nem bloqueia dados válidos.|Confirming the boundary value (10) ensures the rule is not overly strict and still allows valid data.|Confirmar el valor límite (10) garantiza que la regla no bloquea datos válidos.|Vérifier la valeur limite (10) garantit que la contrainte ne bloque pas les données valides.|Verificare il valore limite (10) assicura che il vincolo non blocchi dati validi.|Das Prüfen des Grenzwerts (10) stellt sicher, dass gültige Werte nicht blockiert werden.',
+        ),
+      },
+    ],
+    [
+      -326,
+      'restore_copy',
+      text(
+        'Clique em «Repor cópia inicial» para restaurar integralmente a estrutura (max = 100) e os registos originais de exemplo.json.|Click “Repor cópia inicial” to fully restore both structure (max = 100) and original records from exemplo.json.|Pulsa «Repor cópia inicial» para restaurar por completo la estructura (max = 100) y los registros de exemplo.json.|Cliquez sur « Repor cópia inicial » pour restaurer la structure (max = 100) et les enregistrements d’exemplo.json.|Premi «Repor cópia inicial» per ripristinare struttura (max = 100) e record originali di exemplo.json.|Klicke auf „Repor cópia inicial“, um Struktur (max = 100) und Datensätze aus exemplo.json vollständig wiederherzustellen.',
+      ),
+      '#restore-copy',
+      ['#restore-copy'],
+      'click',
+      undefined,
+      {
+        hint: text(
+          'Use o botão «Repor cópia inicial» na barra superior do treino para voltar ao estado exato de partida.|Use the “Repor cópia inicial” button in the top training bar to return to the exact initial state.|Usa el botón «Repor cópia inicial» en la barra superior para volver al estado inicial exacto.|Utilisez le bouton « Repor cópia inicial » en haut de l’exercice pour revenir à l’état initial exact.|Usa il pulsante «Repor cópia inicial» nella barra superiore per tornare allo stato iniziale esatto.|Nutze oben die Schaltfläche „Repor cópia inicial“, um den exakten Ausgangszustand wiederherzustellen.',
+        ),
+        explanation: text(
+          'Manter uma cópia inicial imutável permite reverter tanto o esquema como os dados caso uma experiência precise de ser desfeita.|Keeping an immutable initial copy lets you roll back both schema and data whenever an experiment must be undone.|Mantener una copia inicial inmutable permite revertir tanto el esquema como los datos si hay que deshacer una prueba.|Garder une copie initiale immuable permet d’annuler aussi bien le schéma que les données.|Conservare una copia iniziale immutabile consente di ripristinare sia lo schema sia i dati.|Eine unveränderliche Ausgangskopie erlaubt das vollständige Zurücksetzen von Struktur und Daten.',
+        ),
+      },
     ],
   ],
 );

@@ -762,16 +762,16 @@ if (SKIP) {
   test(`sheet training Chromium suite skipped: ${skipReason}`, { skip: skipReason }, () => {});
 }
 
-test('catalog preserves 151 unique action IDs and 47 published lessons', () => {
+test('catalog preserves 157 unique action IDs and 48 published lessons', () => {
   const all = lessonCatalog(INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON);
   const regular = lessonCatalog(INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON, 'regular');
   const training = lessonCatalog(INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON, 'training');
-  assert.equal(all.leaves.length, 47);
+  assert.equal(all.leaves.length, 48);
   assert.equal(regular.leaves.length, 39);
-  assert.equal(training.leaves.length, 8);
-  assert.equal(INTERFACE_CLASS_ACTION_JSON.items.length, 151);
+  assert.equal(training.leaves.length, 9);
+  assert.equal(INTERFACE_CLASS_ACTION_JSON.items.length, 157);
   const idIdx = Object.keys(INTERFACE_CLASS_ACTION_JSON.columns).indexOf('ID');
-  assert.equal(new Set(INTERFACE_CLASS_ACTION_JSON.items.map((r) => String(r[idIdx]))).size, 151);
+  assert.equal(new Set(INTERFACE_CLASS_ACTION_JSON.items.map((r) => String(r[idIdx]))).size, 157);
 });
 
 for (const id of [61, 62, 63, 64, 65, 66, 67, 68]) {
@@ -883,7 +883,7 @@ test(
             );
             assert.match(msg, new RegExp(needle, 'i'), `expected observed value ${needle} in panel status: ${msg}`);
             const pts = await env.page.$eval('.lesson-panel .lesson-panel-points', (el) => el.textContent);
-            assert.match(pts, new RegExp(`^${expectedScore} / 594`), 'wrong attempt must not award points');
+            assert.match(pts, new RegExp(`^${expectedScore} / 599`), 'wrong attempt must not award points');
           },
         };
 
@@ -898,7 +898,7 @@ test(
         await RUNNERS[id](env.page, frame1, hooks, { withWrong: true, restartFresh });
         expectedScore += 5;
         const ptsAfterFirst = await env.page.$eval('.lesson-panel .lesson-panel-points', (el) => el.textContent);
-        assert.match(ptsAfterFirst, new RegExp(`^${expectedScore} / 594`), `score after lesson ${id}`);
+        assert.match(ptsAfterFirst, new RegExp(`^${expectedScore} / 599`), `score after lesson ${id}`);
         const statusFirst = await env.page.$eval('.lesson-panel [role=status]', (el) => el.textContent);
         assert.match(statusFirst, /\+5/, `first completion of ${id} should show +5`);
 
@@ -907,7 +907,7 @@ test(
         assert.equal(await hooks.completedCount(), 0, `restart of ${id} resets completed steps to 0`);
         await RUNNERS[id](env.page, frame2, hooks, { withWrong: false });
         const ptsAfterRepeat = await env.page.$eval('.lesson-panel .lesson-panel-points', (el) => el.textContent);
-        assert.match(ptsAfterRepeat, new RegExp(`^${expectedScore} / 594`), `repeat of ${id} must not double-credit`);
+        assert.match(ptsAfterRepeat, new RegExp(`^${expectedScore} / 599`), `repeat of ${id} must not double-credit`);
         const statusRepeat = await env.page.$eval('.lesson-panel [role=status]', (el) => el.textContent);
         assert.doesNotMatch(statusRepeat, /\+5/, `repeat of ${id} must not show +5 again`);
 

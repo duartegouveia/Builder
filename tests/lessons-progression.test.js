@@ -9,11 +9,11 @@ const date = '2026-06-01T09:30:00Z';
 const completedLessons = Object.fromEntries(catalog.leaves.map(l => [l.id, { date, points: l.points }]));
 
 test('limits use published leaves only and opening advanced is not finishing', () => {
-  assert.deepEqual(progression().totals, { 0:139, 1:125, 10:330 });
-  assert.deepEqual(progression().thresholds, { 0:0, 1:90, 10:160 });
-  assert.equal(progression().total, 594);
-  assert.deepEqual([0,1,10].map(n => catalog.leaves.filter(l => l.level === n).length), [29,9,9]);
-  for (const [score, level, target] of [[89,0,90],[90,1,160],[159,1,160],[160,10,594]]) {
+  assert.deepEqual(progression().totals, { 0:144, 1:125, 10:330 });
+  assert.deepEqual(progression().thresholds, { 0:0, 1:90, 10:170 });
+  assert.equal(progression().total, 599);
+  assert.deepEqual([0,1,10].map(n => catalog.leaves.filter(l => l.level === n).length), [30,9,9]);
+  for (const [score, level, target] of [[89,0,90],[90,1,170],[169,1,170],[170,10,599]]) {
     const p = progression({score});
     assert.equal(p.level, level);
     assert.equal(p.target, target);
@@ -22,7 +22,7 @@ test('limits use published leaves only and opening advanced is not finishing', (
   }
   const partial = { ...completedLessons, 1:{date}, 2:null };
   assert.equal(progression({score:1000,completedLessons:partial}).complete, false);
-  assert.equal(progression({completedLessons}).score, 594);
+  assert.equal(progression({completedLessons}).score, 599);
   assert.equal(progression({completedLessons}).complete, true);
   assert.equal(progression({completedLessons}).percent, 100);
 });
@@ -32,9 +32,9 @@ test('catalogue growth raises thresholds but preserves previous unlocks on eithe
   classes.items[0][6] = 500; // a group
   classes.items.push(['new', {}, 0, '1', null, 9, 20]);
   const expanded = lessonCatalog(classes);
-  assert.equal(progression({}, expanded).total, 614);
+  assert.equal(progression({}, expanded).total, 619);
   assert.deepEqual(progression({}, expanded).thresholds, { 0:0, 1:100, 10:180 });
-  for (const score of [90,160]) {
+  for (const score of [90,170]) {
     const old = migrateProgress({version:2,score});
     assert.ok(progression({score}, expanded).level < old.maxLevel);
     assert.equal(mergeProgress({}, old, expanded).maxLevel, old.maxLevel);
@@ -85,7 +85,7 @@ function fresh(score) {
 }
 
 test('locks, direct access, action detection, header and bar agree', () => {
-  for (const [score, id, locked, percent] of [[89,31,true,98],[90,31,false,56],[159,51,true,99],[160,51,false,26]]) {
+  for (const [score, id, locked, percent] of [[89,31,true,98],[90,31,false,52],[169,51,true,99],[170,51,false,28]]) {
     fresh(score);
     const item = query(`[data-lesson-id="${id}"]`);
     assert.equal(item.classList.contains('locked'),locked);
@@ -102,14 +102,14 @@ test('locks, direct access, action detection, header and bar agree', () => {
   }
   fresh(0);
   const initGroup = query('[data-lesson-id="1"]');
-  assert.match(initGroup.querySelector('.lesson-item-meta').textContent, /#29 · 139/);
+  assert.match(initGroup.querySelector('.lesson-item-meta').textContent, /#30 · 144/);
   const initChildren = [...initGroup.nextElementSibling.children]
     .filter(el => el.matches('.lesson-item'))
     .map(el => el.dataset.lessonId);
   assert.deepEqual(initChildren, ['2', '3', '4', '11', '60', '20', '21', '22']);
-  assert.match(query('[data-lesson-id="60"] .lesson-item-meta').textContent, /#8 · 40/);
+  assert.match(query('[data-lesson-id="60"] .lesson-item-meta').textContent, /#9 · 45/);
 
-  fresh(594);
+  fresh(599);
   assert.doesNotMatch(query('.lesson-panel-score').textContent,/Curso concluído/);
   panel.mergeServerProgressIntoCache({completedLessons});
   panel.openLessonPanelOnLesson(9,{});
