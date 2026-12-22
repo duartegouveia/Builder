@@ -1518,9 +1518,15 @@ setTableInstanceDeps({ el, getCurrentPageIndices, isCardinalityMaxReached, shoul
 import { setRowSelectionDeps, updateHeaderCheckbox, toggleSelectAll, invertSelection, removeSelectedRows, restoreRemovedRows, removeUnselectedRows, restoreItemsSnapshot } from './views/row-selection.js';
 setRowSelectionDeps({
   el,
-  renderTable,
+  renderTable: renderActiveGrid,
   getCurrentPageIndices,
   updateJsonOutput,
+  outputRelationState,
+  notifyRelationMutated,
+  clearDerivedCache,
+  showToast,
+  cascadeDelete,
+  cascadeRestore,
   getMatchingIndices(st) {
     applyFilters(st);
     applySorting(st);

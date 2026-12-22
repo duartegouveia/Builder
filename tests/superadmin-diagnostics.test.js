@@ -8,7 +8,9 @@ import { buildSuperadminOptionsHtml, handleAlwaysVisibleAction, setAdvancedSearc
 import { initBarControls } from '../client/src/ui/superadmin.js';
 import { initJsonPanel, resetJsonPanel, presentRelationJson, toggleJsonPanel } from '../client/src/ui/json-panel.js';
 import { setSchemaDeps, bumpRelationRevision, outputRelationState, outputRelationStateFull } from '../client/src/data/schema.js';
-import { setRowOpsDeps, showRowCopyDialog, updateRelationFromInput } from '../client/src/ui/row-operations.js';
+import { setRowOpsDeps, showRowCopyDialog, updateRelationFromInput, handleRowOperation } from '../client/src/ui/row-operations.js';
+import { setRowSelectionDeps, removeSelectedRows } from '../client/src/views/row-selection.js';
+import { getSelectedRows } from '../client/src/core/state.js';
 import { setTemplateDeps, showTemplateApplyDialog } from '../client/src/core/templates.js';
 import { showImportDialog } from '../client/src/data/import.js';
 
@@ -414,4 +416,201 @@ test('manual JSON draft is preserved on mutations and supports Compare and Reloa
   notify(draftSt);
   assert.equal(JSON.parse(field.value).items.length, 4);
   assert.equal(notice.hidden, true);
+});
+
+test('delete-selected (row menu) and removeSelectedRows (collective menu) stay synced with JSON panel on cancel, confirm, and undo', t => {
+  const prevConfirm = globalThis.confirm;
+  t.after(() => {
+    globalThis.confirm = prevConfirm;
+  });
+
+  const panel = q('.relation-json-section');
+  const field = panel.querySelector('.relation-json');
+  const sizeEl = panel.querySelector('.json-size');
+  const mount = document.createElement('div');
+  mount.innerHTML = '<div class="relation-table-container"><table><tbody></tbody></table><span class="record-count"></span></div>';
+  main.replaceChildren(mount);
+
+  const renderGrid = s => {
+    const tbody = mount.querySelector('tbody');
+    tbody.innerHTML = s.relation.items.map(r => `<tr data-id="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    mount.querySelector('.record-count').textContent = String(s.relation.items.length);
+  };
+
+  const notify = (s, opts = {}) => {
+    const rev = bumpRelationRevision(s.relation);
+    s.relationRevision = rev;
+    if (opts.render !== false) renderGrid(s);
+    outputRelationState(s, undefined, rev);
+    return rev;
+  };
+
+  const assertTableAndJsonMatch = (s, expectedIds) => {
+    const tableIds = [...mount.querySelectorAll('tbody tr')].map(tr => tr.dataset.id);
+    assert.deepEqual(tableIds, expectedIds);
+    assert.equal(mount.querySelector('.record-count').textContent, String(expectedIds.length));
+    const parsed = JSON.parse(field.value);
+    assert.equal(parsed.items.length, expectedIds.length);
+    assert.deepEqual(parsed.items.map(r => String(r[0])), expectedIds);
+    assert.equal(parseInt(sizeEl.textContent, 10), Buffer.byteLength(field.value));
+    assert.equal(panel.dataset.relationRevision, String(s.relationRevision || 0));
+  };
+
+  const makeState = () => {
+    const relOptions = { show_id: true };
+    const relation = {
+      pot: 'relation',
+      name: 'CheckedSync',
+      columns: { id: 'id', label: 'string' },
+      rel_options: relOptions,
+      items: [[1, 'First'], [2, 'Second']],
+      log: []
+    };
+    return {
+      container: mount,
+      relation,
+      rel_options: relOptions,
+      columnNames: ['id', 'label'],
+      columnTypes: ['id', 'string'],
+      columnAtts: [null, null]
+    };
+  };
+
+  const entries = [
+    { name: 'row menu delete-selected', trigger: s => handleRowOperation(s, 0, 'delete-selected') },
+    { name: 'collective menu removeSelectedRows', trigger: s => removeSelectedRows(s) },
+  ];
+
+  for (const entry of entries) {
+    const toasts = [];
+    const recordToast = (msg, type, ms, config) => {
+      toasts.push({ msg, type, ms, config });
+      showToast(msg, type, ms, config);
+    };
+    const sharedDeps = {
+      renderTable: renderGrid,
+      outputRelationState,
+      notifyRelationMutated: notify,
+      showToast: recordToast,
+    };
+    setRowSelectionDeps(sharedDeps);
+    setRowOpsDeps({ closeAllMenus() {}, ...sharedDeps });
+
+    const s = makeState();
+    resetJsonPanel(s.relation);
+    toggleJsonPanel(true);
+    renderGrid(s);
+    getSelectedRows(s).add(0);
+    getSelectedRows(s).add(1);
+    assertTableAndJsonMatch(s, ['1', '2']);
+    const beforeCancelJson = field.value;
+
+    // 1) Cancel confirmation: table, selection, and JSON panel remain unchanged
+    const confirmMessages = [];
+    globalThis.confirm = msg => { confirmMessages.push(msg); return false; };
+    entry.trigger(s);
+    assert.equal(confirmMessages.length, 1, `${entry.name}: confirm shown`);
+    assert.match(confirmMessages[0], /1, 2/, `${entry.name}: confirm lists selected codes`);
+    assert.equal(getSelectedRows(s).size, 2, `${entry.name}: selection preserved on cancel`);
+    assert.equal(field.value, beforeCancelJson, `${entry.name}: JSON text unchanged on cancel`);
+    assertTableAndJsonMatch(s, ['1', '2']);
+
+    // 2) Confirm removal: table and JSON panel both drop to 0 records in sync
+    globalThis.confirm = () => true;
+    entry.trigger(s);
+    assert.equal(getSelectedRows(s).size, 0, `${entry.name}: selection cleared`);
+    assertTableAndJsonMatch(s, []);
+    assert.equal(s.relationRevision, 1);
+
+    // 3) Undo from toast: restores IDs 1 and 2 in original order and syncs table + JSON panel
+    const undoToast = [...toasts].reverse().find(item => typeof item.config?.onAction === 'function');
+    assert.ok(undoToast, `${entry.name}: undo toast emitted`);
+    undoToast.config.onAction();
+    assertTableAndJsonMatch(s, ['1', '2']);
+    assert.equal(s.relationRevision, 2);
+  }
+});
+
+test('delete-selected confirm and undo preserve pending manual draft in JSON panel', t => {
+  const prevConfirm = globalThis.confirm;
+  t.after(() => {
+    globalThis.confirm = prevConfirm;
+  });
+
+  const panel = q('.relation-json-section');
+  const field = panel.querySelector('.relation-json');
+  const notice = q('[data-testid="json-draft-notice"]');
+  const compareBtn = q('[data-testid="button-json-draft-compare"]');
+  const compareCurrent = q('[data-testid="json-draft-compare-current"]');
+  const mount = document.createElement('div');
+  mount.innerHTML = '<div class="relation-table-container"><table><tbody></tbody></table><span class="record-count"></span></div>';
+  main.replaceChildren(mount);
+
+  const renderGrid = s => {
+    const tbody = mount.querySelector('tbody');
+    tbody.innerHTML = s.relation.items.map(r => `<tr data-id="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    mount.querySelector('.record-count').textContent = String(s.relation.items.length);
+  };
+  const notify = (s, opts = {}) => {
+    const rev = bumpRelationRevision(s.relation);
+    s.relationRevision = rev;
+    if (opts.render !== false) renderGrid(s);
+    outputRelationState(s, undefined, rev);
+    return rev;
+  };
+  const toasts = [];
+  const sharedDeps = {
+    renderTable: renderGrid,
+    outputRelationState,
+    notifyRelationMutated: notify,
+    showToast: (msg, type, ms, config) => toasts.push({ msg, type, ms, config }),
+  };
+  setRowSelectionDeps(sharedDeps);
+  setRowOpsDeps({ closeAllMenus() {}, ...sharedDeps });
+
+  const relOptions = { show_id: true };
+  const s = {
+    container: mount,
+    relation: {
+      pot: 'relation',
+      name: 'ManualDraftDelete',
+      columns: { id: 'id', label: 'string' },
+      rel_options: relOptions,
+      items: [[1, 'Alpha'], [2, 'Beta']],
+      log: []
+    },
+    rel_options: relOptions,
+    columnNames: ['id', 'label'],
+    columnTypes: ['id', 'string'],
+    columnAtts: [null, null]
+  };
+
+  resetJsonPanel(s.relation);
+  toggleJsonPanel(true);
+  renderGrid(s);
+  getSelectedRows(s).add(0);
+  getSelectedRows(s).add(1);
+
+  const manualDraft = '{"manual":"keep-pending-edit"}';
+  field.value = manualDraft;
+  field.dispatchEvent(new window.Event('input'));
+
+  globalThis.confirm = () => true;
+  handleRowOperation(s, 0, 'delete-selected');
+
+  assert.equal(mount.querySelectorAll('tbody tr').length, 0);
+  assert.equal(field.value, manualDraft);
+  assert.equal(notice.hidden, false);
+
+  compareBtn.click();
+  assert.deepEqual(JSON.parse(compareCurrent.textContent).items, []);
+
+  const undoToast = toasts.find(item => typeof item.config?.onAction === 'function');
+  assert.ok(undoToast, 'undo toast emitted');
+  undoToast.config.onAction();
+
+  assert.deepEqual([...mount.querySelectorAll('tbody tr')].map(tr => tr.dataset.id), ['1', '2']);
+  assert.equal(field.value, manualDraft);
+  assert.equal(notice.hidden, false);
+  assert.deepEqual(JSON.parse(compareCurrent.textContent).items.map(r => r[0]), [1, 2]);
 });

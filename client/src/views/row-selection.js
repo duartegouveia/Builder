@@ -9,9 +9,12 @@
 
 import {
   state, getSortedIndices, getSelectedRows, setSelectedRows, setCurrentPage,
+  setFilteredIndices, setSortedIndices,
   getCurrentView, getCardsCurrentPage, setCardsCurrentPage, getCardsPageSize,
   getPageSize, getCurrentPage,
 } from '../core/state.js';
+import { removeRowsAt, restoreRowsAt } from '../core/row-batch.js';
+import { isTemplateMode, persistTemplates } from '../core/templates.js';
 import { logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { showToast, showConfirmDialog } from '../ui/dialogs.js';
 import { renderTable } from './table.js';
@@ -26,6 +29,47 @@ function updateJsonOutput(...a) { return _deps.updateJsonOutput(...a); }
 function t(key) { return (typeof window !== 'undefined' && typeof window.t === 'function') ? window.t(key) : key; }
 function tf(key, vars) { return (typeof window !== 'undefined' && typeof window.tf === 'function') ? window.tf(key, vars) : t(key); }
 function notify(...args) { return (_deps.showToast || showToast)(...args); }
+
+function resolveDeps(override) {
+  if (!override) return _deps;
+  const merged = { ..._deps };
+  for (const [key, value] of Object.entries(override)) {
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged;
+}
+
+function collectIsAInstanceIds(st, indices) {
+  if (!st || !st.rel_options || !st.rel_options.show_is_a) return [];
+  const cols = st.relation && st.relation.columns;
+  if (!cols) return [];
+  const iiIdx = Object.keys(cols).indexOf('_instance_id');
+  if (iiIdx === -1) return [];
+  const ids = new Set();
+  indices.forEach((i) => {
+    const row = st.relation.items[i];
+    if (Array.isArray(row)) {
+      const iid = row[iiIdx];
+      if (iid !== null && iid !== undefined && iid !== '') ids.add(iid);
+    }
+  });
+  return [...ids];
+}
+
+function notifyAfterMutation(st, deps) {
+  if (typeof deps.notifyRelationMutated === 'function') {
+    return deps.notifyRelationMutated(st);
+  }
+  if (typeof deps.clearDerivedCache === 'function') deps.clearDerivedCache(st);
+  (deps.renderTable || renderTable)(st);
+  if (isTemplateMode(st)) {
+    persistTemplates(st);
+  } else if (typeof deps.updateJsonOutput === 'function') {
+    deps.updateJsonOutput(st);
+  } else if (typeof deps.outputRelationState === 'function') {
+    deps.outputRelationState(st);
+  }
+}
 
 /**
  * Resolves unselected targets only within the supplied pre-pagination scope.
@@ -184,15 +228,19 @@ export function invertSelection(pageOnly = false, st = state) {
 
 /**
  * Removes all selected rows from the relation data. Logs the operation with removed IDs and records.
- * Removes in descending index order to preserve indices during splice operations.
+ * Removes in descending index order to preserve indices during splice operations, cascades IS-A
+ * ancestor cleanups when enabled, refreshes indices/pagination/active view/JSON output, and offers
+ * an "Undo" toast action.
  * @param {object} [st=state] - Relation state
  * @param {boolean} [skipConfirm=false] - If true, skips the confirmation dialog
+ * @param {object|null} [depsOverride=null] - Optional per-call dependency overrides
+ * @returns {boolean} True when rows were removed, false when cancelled or empty
  */
-export function removeSelectedRows(st = state, skipConfirm = false) {
+export function removeSelectedRows(st = state, skipConfirm = false, depsOverride = null) {
   const selectedIndices = [...getSelectedRows(st)]
     .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < st.relation.items.length);
-  if (selectedIndices.length === 0) return;
-  
+  if (selectedIndices.length === 0) return false;
+
   const codes = selectedIndices
     .map((idx) => getRowId(st, st.relation.items[idx]))
     .filter((id) => id !== null && id !== undefined)
@@ -201,50 +249,85 @@ export function removeSelectedRows(st = state, skipConfirm = false) {
   if (!skipConfirm && !confirm(tf('relation.confirm.remove_selected_codes', {
     count: selectedIndices.length,
     codes: codes || '—',
-  }))) return;
-  
-  // Get sorted indices to remove (descending to preserve indices)
-  const indicesToRemove = selectedIndices.sort((a, b) => b - a);
-  
+  }))) return false;
+
+  const deps = resolveDeps(depsOverride);
+  // Get sorted indices to remove (descending for logging & IS-A collection)
+  const indicesToRemove = [...selectedIndices].sort((a, b) => b - a);
+
   const removedCount = indicesToRemove.length;
   const removedIds = indicesToRemove.map(idx => getRowId(st, st.relation.items[idx]));
   const removedRecords = indicesToRemove.map(idx => buildRowRecord(st, st.relation.items[idx]));
-  // Capture removed rows with their original index (ascending) so an "Undo"
-  // can splice each one back into its original position.
-  const removedRows = [...indicesToRemove]
-    .sort((a, b) => a - b)
-    .map(idx => ({ idx, row: st.relation.items[idx] }));
-  indicesToRemove.forEach(idx => {
-    st.relation.items.splice(idx, 1);
-  });
-  
+  const isaInstanceIds = collectIsAInstanceIds(st, indicesToRemove);
+  const removedRows = removeRowsAt(st.relation.items, indicesToRemove);
+
   getSelectedRows(st).clear();
+
+  let cascadeDeleted = 0;
+  const cascadeRestoreData = [];
+  if (!isTemplateMode(st) && isaInstanceIds.length && typeof deps.cascadeDelete === 'function') {
+    isaInstanceIds.forEach((iid) => {
+      const res = deps.cascadeDelete(st, iid, st.relation.name, 'delete');
+      if (res && res.deleted > 0) cascadeDeleted += res.deleted;
+      if (res && Array.isArray(res.restore)) cascadeRestoreData.push(...res.restore);
+    });
+  }
+
+  const allIndices = [...Array(st.relation.items.length).keys()];
+  setFilteredIndices(st, allIndices);
+  setSortedIndices(st, [...allIndices]);
   logOperation(st, { op: 'remove_selected', count: removedCount, ids: removedIds, records: removedRecords });
-  setCurrentPage(st, 1);
-  renderTable(st);
-  updateJsonOutput(st);
-  showToast(tf('relation.toast.records_deleted', {count: removedCount}), 'success', 8000, {
+  const nextMatching = typeof deps.getMatchingIndices === 'function'
+    ? deps.getMatchingIndices(st)
+    : allIndices;
+  updateCurrentPageAfterMutation(st, nextMatching.length);
+  notifyAfterMutation(st, deps);
+
+  const toastFn = deps.showToast || showToast;
+  toastFn(tf('relation.toast.records_deleted', { count: removedCount }), 'success', 8000, {
     actionLabel: t('relation.toast.undo'),
-    onAction: () => restoreRemovedRows(st, removedRows)
+    onAction: () => restoreRemovedRows(st, removedRows, cascadeRestoreData, depsOverride)
   });
+  if (cascadeDeleted > 0) {
+    toastFn(tf('relation.is_a.cascade_deleted', { count: cascadeDeleted }), 'info');
+  }
+  return true;
 }
 
 /**
  * Restores rows captured before a bulk deletion, re-inserting each at its
- * original index, then re-renders. Used by the "Undo" action on deletion toasts.
+ * original index (plus any IS-A cascaded rows), then re-renders and syncs JSON.
+ * Used by the "Undo" action on deletion toasts.
  * @param {object} st - Relation state
  * @param {Array<{idx:number, row:*}>} removedRows - Rows in ascending original-index order
+ * @param {Array<object>} [cascadeRestoreData=[]] - Optional IS-A cascade restore payload
+ * @param {object|null} [depsOverride=null] - Optional per-call dependency overrides
  */
-export function restoreRemovedRows(st, removedRows) {
-  if (!removedRows || removedRows.length === 0) return;
-  removedRows.forEach(({ idx, row }) => {
-    const pos = Math.min(idx, st.relation.items.length);
-    st.relation.items.splice(pos, 0, row);
-  });
-  logOperation(st, { op: 'restore_removed', count: removedRows.length });
-  renderTable(st);
-  updateJsonOutput(st);
-  showToast(tf('relation.toast.records_restored', {count: removedRows.length}), 'success');
+export function restoreRemovedRows(st, removedRows, cascadeRestoreData = [], depsOverride = null) {
+  const hasCascade = Array.isArray(cascadeRestoreData) && cascadeRestoreData.length > 0;
+  if ((!removedRows || removedRows.length === 0) && !hasCascade) return;
+
+  const deps = resolveDeps(depsOverride);
+  if (removedRows && removedRows.length > 0) {
+    restoreRowsAt(st.relation.items, removedRows);
+  }
+  if (hasCascade && typeof deps.cascadeRestore === 'function') {
+    deps.cascadeRestore(cascadeRestoreData);
+  }
+
+  const allIndices = [...Array(st.relation.items.length).keys()];
+  setFilteredIndices(st, allIndices);
+  setSortedIndices(st, [...allIndices]);
+  const restoredCount = removedRows ? removedRows.length : 0;
+  logOperation(st, { op: 'restore_removed', count: restoredCount });
+  const nextMatching = typeof deps.getMatchingIndices === 'function'
+    ? deps.getMatchingIndices(st)
+    : allIndices;
+  updateCurrentPageAfterMutation(st, nextMatching.length);
+  notifyAfterMutation(st, deps);
+
+  const toastFn = deps.showToast || showToast;
+  toastFn(tf('relation.toast.records_restored', { count: restoredCount }), 'success');
 }
 
 function cloneRowSnapshot(row) {

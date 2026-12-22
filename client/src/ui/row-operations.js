@@ -63,6 +63,7 @@ import {
 } from './datapot-panel.js';
 import { mountDatapotTimeline, hasTimelineData } from './datapot-timeline.js';
 import { captureOutput, outputLabels } from '../views/selection-scope.js';
+import { removeSelectedRows } from '../views/row-selection.js';
 import { initConditionalRules, applyConditionalVisibility, isFieldHidden } from '../core/conditional.js';
 
 /**
@@ -1433,38 +1434,16 @@ export function handleRowOperation(st, rowIdx, action) {
       showRowDeleteDialog(st, rowIdx);
       break;
     case 'delete-selected':
-      if (confirm(tf('relation.confirm.delete_selected', {count: getSelectedRows(st).size}))) {
-        const deleteCount = getSelectedRows(st).size;
-        const indices = [...getSelectedRows(st)].sort((a, b) => b - a);
-        const deletedIds = indices.map(i => getRowId(st, st.relation.items[i]));
-        const deletedRecords = indices.map(i => buildRowRecord(st, st.relation.items[i]));
-        // Collect IS-A instance ids before splicing so ancestor rows can be cleaned up.
-        const isaInstanceIds = collectIsAInstanceIds(st, indices);
-        const removedRows = removeRowsAt(st.relation.items, indices);
-        getSelectedRows(st).clear();
-        // Keep parents in sync: remove ancestor rows linked to the deleted records.
-        // Accumulate each cascade's restore payload so "Undo" can bring the parents back.
-        let cascadeDeleted = 0;
-        const cascadeRestoreData = [];
-        if (!isTemplateMode(st) && isaInstanceIds.length && _deps.cascadeDelete) {
-          isaInstanceIds.forEach(iid => {
-            const res = _deps.cascadeDelete(st, iid, st.relation.name, 'delete');
-            if (res && res.deleted > 0) cascadeDeleted += res.deleted;
-            if (res && Array.isArray(res.restore)) cascadeRestoreData.push(...res.restore);
-          });
-        }
-        setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
-        setSortedIndices(st, [...getFilteredIndices(st)]);
-        logOperation(st, { op: 'delete_selected', count: deleteCount, ids: deletedIds, records: deletedRecords });
-        renderTable(st);
-        if (_deps.showToast) {
-          _deps.showToast(tf('relation.toast.records_deleted', {count: deleteCount}), 'success', 8000, {
-            actionLabel: t('relation.toast.undo'),
-            onAction: () => restoreDeletedRows(st, removedRows, cascadeRestoreData)
-          });
-        }
-        if (cascadeDeleted > 0) showToast(tf('relation.is_a.cascade_deleted', { count: cascadeDeleted }), 'info');
-      }
+      removeSelectedRows(st, false, {
+        renderTable: (_deps.renderTable || _deps.renderSpreadsheet || _deps.renderCardsView) ? renderTable : undefined,
+        notifyRelationMutated: _deps.notifyRelationMutated,
+        updateJsonOutput: _deps.updateJsonOutput,
+        outputRelationState: _deps.outputRelationState,
+        clearDerivedCache: _deps.clearDerivedCache,
+        showToast: _deps.showToast,
+        cascadeDelete: _deps.cascadeDelete,
+        cascadeRestore: _deps.cascadeRestore,
+      });
       break;
     case 'new-fast-row':
       showRowNewDialog(st, -1, 'new-fast');
@@ -4844,31 +4823,6 @@ function getIsADeleteInfo(st, row) {
   if (instanceId === null || instanceId === undefined || instanceId === '') return null;
   const linked = countLinked(instanceId, st.relation.name);
   return { instanceId, linked };
-}
-
-/**
- * @function collectIsAInstanceIds
- * @description Collects the distinct `_instance_id` values from a set of rows when IS-A
- * inheritance is enabled on the relation. Used by multi-row delete to clean up ancestor rows.
- * @param {Object} st - Relation state object
- * @param {number[]} indices - Row indices being deleted
- * @returns {string[]} Distinct instance ids (empty when inheritance is off or none present)
- */
-function collectIsAInstanceIds(st, indices) {
-  if (!st || !st.rel_options || !st.rel_options.show_is_a) return [];
-  const cols = st.relation && st.relation.columns;
-  if (!cols) return [];
-  const iiIdx = Object.keys(cols).indexOf('_instance_id');
-  if (iiIdx === -1) return [];
-  const ids = new Set();
-  indices.forEach(i => {
-    const row = st.relation.items[i];
-    if (Array.isArray(row)) {
-      const iid = row[iiIdx];
-      if (iid !== null && iid !== undefined && iid !== '') ids.add(iid);
-    }
-  });
-  return [...ids];
 }
 
 /**

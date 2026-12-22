@@ -32,7 +32,9 @@ import {
   setInheritanceDeps,
   countLinkedAncestorRows,
   cascadeDelete,
+  cascadeRestore,
 } from '../client/src/core/inheritance.js';
+import { setRowSelectionDeps, removeSelectedRows } from '../client/src/views/row-selection.js';
 import { getSelectedRows } from '../client/src/core/state.js';
 
 /* ----------------------------- world building ---------------------------- */
@@ -90,13 +92,14 @@ function installDeps() {
     closeAllMenus() { calls.menusClosed++; },
     renderTable() { calls.renders++; },
     outputRelationState() {},
-    showToast(msg, type) { calls.toasts.push({ msg, type }); },
+    showToast(msg, type, duration, options) { calls.toasts.push({ msg, type, duration, options }); },
     showConfirmDialog(message, onConfirm) { calls.confirm.push({ message, onConfirm }); },
     countLinkedAncestorRows,
     cascadeDelete(st, iid, name, mode) {
       calls.cascade.push({ iid, name, mode });
       return cascadeDelete(st, iid, name, mode);
     },
+    cascadeRestore,
   });
   return calls;
 }
@@ -266,6 +269,57 @@ test('delete-selected: cascades each selected record\'s ancestor rows in "delete
     assert.equal(countLinkedAncestorRows('iid-1', 'Student').total, 0);
     assert.equal(entities.Person.relation.items.length, 1);
     assert.equal(entities.Agent.relation.items.length, 1);
+
+    // Undo restores the primary row AND the cascaded ancestor rows.
+    const undoToast = calls.toasts.find((item) => typeof item.options?.onAction === 'function');
+    assert.ok(undoToast, 'undo toast emitted for delete-selected');
+    undoToast.options.onAction();
+    assert.equal(entities.Student.relation.items.length, 1);
+    assert.equal(entities.Person.relation.items.length, 2);
+    assert.equal(entities.Agent.relation.items.length, 2);
+    assert.equal(countLinkedAncestorRows('iid-1', 'Student').total, 2);
+  } finally {
+    globalThis.confirm = prevConfirm;
+    dom.restore();
+  }
+});
+
+test('removeSelectedRows (collective menu): cascades IS-A ancestor delete and restores on undo', () => {
+  const dom = installElDocument();
+  const prevConfirm = globalThis.confirm;
+  globalThis.confirm = () => true;
+  try {
+    const entities = makeWorld();
+    const toasts = [];
+    const cascadeCalls = [];
+    setRowSelectionDeps({
+      renderTable() {},
+      outputRelationState() {},
+      showToast(msg, type, duration, options) { toasts.push({ msg, type, duration, options }); },
+      cascadeDelete(st, iid, name, mode) {
+        cascadeCalls.push({ iid, name, mode });
+        return cascadeDelete(st, iid, name, mode);
+      },
+      cascadeRestore,
+    });
+    const st = makeStudentState(entities);
+    getSelectedRows(st).add(0);
+
+    removeSelectedRows(st);
+
+    assert.equal(entities.Student.relation.items.length, 0);
+    assert.equal(cascadeCalls.length, 1);
+    assert.equal(cascadeCalls[0].mode, 'delete');
+    assert.equal(entities.Person.relation.items.length, 1);
+    assert.equal(entities.Agent.relation.items.length, 1);
+
+    const undoToast = toasts.find((item) => typeof item.options?.onAction === 'function');
+    assert.ok(undoToast, 'undo toast emitted for removeSelectedRows');
+    undoToast.options.onAction();
+    assert.equal(entities.Student.relation.items.length, 1);
+    assert.equal(entities.Person.relation.items.length, 2);
+    assert.equal(entities.Agent.relation.items.length, 2);
+    assert.equal(countLinkedAncestorRows('iid-1', 'Student').total, 2);
   } finally {
     globalThis.confirm = prevConfirm;
     dom.restore();
