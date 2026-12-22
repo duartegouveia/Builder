@@ -157,3 +157,65 @@ test('formatting equals/lt match computed derived values, not undefined', () => 
     assert.ok(resolveDerivedCell(st, r, REORDER).value < 20);
   }
 });
+
+test('lt excludes missing values but includes zero', () => {
+  const values = [null, undefined, 0, 4, 5];
+  assert.deepEqual(values.filter(v => matchesFormattingCondition(v, { lt: 5 }, 'int')), [0, 4]);
+});
+
+test('contains only matches text, ignoring case', () => {
+  const values = [null, 0, 'Abc', 'Xabc'];
+  assert.deepEqual(values.filter(v => matchesFormattingCondition(v, { contains: 'abc' }, 'text')), ['Abc', 'Xabc']);
+  for (const v of [undefined, false, {}, 'xyz']) {
+    assert.equal(matchesFormattingCondition(v, { contains: 'abc' }, 'text'), false);
+  }
+});
+
+test('null checks, strict equality and active filter retain their own semantics', () => {
+  const values = [null, undefined, 0, false, '', '0'];
+  const matching = condition => values.filter(v => matchesFormattingCondition(v, condition, 'int'));
+  assert.deepEqual(matching({ isNull: true }), [null, undefined]);
+  assert.deepEqual(matching({ isNotNull: true }), [0, false, '', '0']);
+  assert.deepEqual(matching({ equals: null }), [null]);
+  assert.deepEqual(matching({ equals: 0 }), [0]);
+  assert.deepEqual(matching({ activeFilter: true, isNull: true }), []);
+  setConditionalFormatDeps({ hasActiveFilter: () => true });
+  assert.deepEqual(matching({ activeFilter: true, gt: 5 }), values);
+});
+
+test('numeric formatting requires every bound, with inclusive and exclusive endpoints', () => {
+  for (const type of ['int', 'float', 'range', 'number']) {
+    const values = [1, 2, 3, 4, 5];
+    const matching = condition => values.filter(v => matchesFormattingCondition(v, condition, type));
+    assert.deepEqual(matching({ gt: 2, lt: 4 }), [3]);
+    assert.deepEqual(matching({ gte: 2, lte: 4 }), [2, 3, 4]);
+    assert.equal(matchesFormattingCondition('10', { gt: '2' }, type), true);
+  }
+  const wrapped = Object.freeze({ value: '4' });
+  assert.equal(matchesFormattingCondition(wrapped, { lt: 5 }, 'number'), true);
+  assert.equal(matchesFormattingCondition(wrapped, { gt: 5 }, 'number'), false);
+});
+
+test('invalid numeric values and limits never match a comparison', () => {
+  for (const invalid of [null, false, true, '', '  ', 'abc', NaN, Infinity, -Infinity, {}, []]) {
+    for (const op of ['gt', 'gte', 'lt', 'lte']) {
+      const condition = { [op]: op.startsWith('g') ? -1 : 5 };
+      for (const v of [invalid, { value: invalid }, undefined]) {
+        assert.equal(matchesFormattingCondition(v, condition, 'number'), false);
+      }
+      assert.equal(matchesFormattingCondition(1, { [op]: invalid }, 'int'), false);
+    }
+  }
+});
+
+test('a failed derived expression does not trigger text or range formatting', () => {
+  const st = buildProductState();
+  const att = st.columnAtts[REORDER];
+  att.derived = { ...att.derived, expression: 'missing_variable + 1' };
+  const cell = resolveDerivedCell(st, 0, REORDER);
+  assert.ok(cell.error);
+  assert.equal(cell.value, null);
+  for (const condition of [{ contains: 'abc' }, { gt: -1 }, { gte: 0 }, { lt: 5 }, { lte: 0 }]) {
+    assert.equal(ruleMatchesRow(st, { condition }, 0, REORDER), false);
+  }
+});

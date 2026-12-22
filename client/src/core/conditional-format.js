@@ -26,6 +26,11 @@ export function setConditionalFormatDeps(deps) {
   _deps = { ..._deps, ...deps };
 }
 
+function finiteNumber(value) {
+  if (typeof value === 'string' && value.trim() !== '') value = Number(value);
+  return Number.isFinite(value) ? value : NaN;
+}
+
 /**
  * @function matchesFormattingCondition
  * @description Evaluates whether a cell value matches a conditional formatting rule.
@@ -33,20 +38,30 @@ export function setConditionalFormatDeps(deps) {
  * All numeric comparisons are sequential (multiple conditions AND together).
  * @param {*} value - The cell value (for derived columns, the resolved computed value)
  * @param {object} condition - The condition object with comparison operators
- * @param {string} type - Column type (currently unused but available for type-specific logic)
+ * @param {string} type - Resolved presentation type
  * @returns {boolean} True if the value matches the condition
  */
 export function matchesFormattingCondition(value, condition, type) {
   if (condition.activeFilter) return _deps.hasActiveFilter ? _deps.hasActiveFilter() : false;
+  if (condition.isNull) return value == null;
+  if (condition.isNotNull) return value != null;
   if (condition.equals !== undefined) return value === condition.equals;
-  if (condition.gt !== undefined && value <= condition.gt) return false;
-  if (condition.gte !== undefined && value < condition.gte) return false;
-  if (condition.lt !== undefined && value >= condition.lt) return false;
-  if (condition.lte !== undefined && value > condition.lte) return false;
-  if (condition.isNull) return value === null || value === undefined;
-  if (condition.isNotNull) return value !== null && value !== undefined;
-  if (condition.contains && typeof value === 'string') {
-    return value.toLowerCase().includes(condition.contains.toLowerCase());
+  const { gt, gte, lt, lte, contains } = condition;
+  if (gt !== undefined || gte !== undefined || lt !== undefined || lte !== undefined) {
+    if (value == null) return false;
+    const numeric = ['int', 'float', 'range', 'number'].includes(type);
+    const raw = type === 'number' && typeof value === 'object' ? value.value : value;
+    const comparable = numeric ? finiteNumber(raw) : raw;
+    const bound = limit => numeric ? finiteNumber(limit) : limit;
+    // Require positive matches: invalid numbers (NaN) satisfy no bound.
+    if (gt !== undefined && !(comparable > bound(gt))) return false;
+    if (gte !== undefined && !(comparable >= bound(gte))) return false;
+    if (lt !== undefined && !(comparable < bound(lt))) return false;
+    if (lte !== undefined && !(comparable <= bound(lte))) return false;
+  }
+  if (contains !== undefined) {
+    return typeof value === 'string' && typeof contains === 'string'
+      && value.toLowerCase().includes(contains.toLowerCase());
   }
   return true;
 }
