@@ -635,7 +635,11 @@ function flushMultiEditEditors(container, relationEditors) {
   const parseErrorsByEditor = new Map();
   const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
   if (activeEl && activeEl !== document.body && container.contains?.(activeEl)) {
-    if (activeEl.matches?.('input, textarea, select')) {
+    const isNavControl = Boolean(
+      activeEl.matches?.('.mp-input, .mp-panel-count') ||
+      activeEl.closest?.('.multi-panel-nav')
+    );
+    if (!isNavControl && activeEl.matches?.('input, textarea, select')) {
       try { activeEl.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
       try { if (typeof activeEl.blur === 'function') activeEl.blur(); } catch (_) {}
     }
