@@ -33,7 +33,8 @@ import {
 } from '../core/manual-order.js';
 import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE, isAttributeRecommended } from '../core/constants.js';
 import { isContainerKind } from '../core/kind-registry.js';
-import { getActiveKind, hasNewFastEligibleAttributes } from '../core/column-introspection.js';
+import { getActiveKind } from '../core/column-introspection.js';
+import { canCreateInRelation } from '../core/rbac.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { isDerivedAtt, resolveDerivedCell, clearDerivedCache } from '../core/derived.js';
@@ -1653,7 +1654,7 @@ export function showRowOperationsMenu(rowIdx, x, y, st = state) {
   };
   
   const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
-  const allowNewFast = hasNewFastEligibleAttributes(st);
+  const allowNewFast = canCreateInRelation(st);
   const effectiveLineOptions = [];
   for (const opt of lineOptions) {
     if (opt === 'New Fast' && !allowNewFast) continue;
@@ -1767,9 +1768,12 @@ export function handleRowOperation(st, rowIdx, action) {
         cascadeRestore: _deps.cascadeRestore,
       });
       break;
-    case 'new-fast-row':
-      showRowNewDialog(st, -1, hasNewFastEligibleAttributes(st) ? 'new-fast' : 'new');
+    case 'new-fast-row': {
+      if (!canCreateInRelation(st)) return;
+      const mode = getNewFastColumnIndices(st).size > 0 ? 'new-fast' : 'new';
+      showRowNewDialog(st, -1, mode);
       break;
+    }
     case 'paper-form-row':
       showRowPaperFormDialog(st, rowIdx);
       break;
@@ -1964,9 +1968,9 @@ function hasNonEmptyEditableValue(st, row) {
 /**
  * Chooses the initial editable fields for New Fast. Explicit mandatory and
  * recommended flags take priority; otherwise common identity/description names;
- * otherwise the first eligible plain-text column plus up to two additional
- * editable scalar columns. Primitive columns without attribute objects remain
- * eligible.
+ * otherwise up to two editable scalar columns (preferring the first eligible
+ * plain-text column plus one additional editable scalar). Primitive columns
+ * without attribute objects remain eligible.
  */
 export function getNewFastColumnIndices(st) {
   const eligible = [];
@@ -1991,10 +1995,10 @@ export function getNewFastColumnIndices(st) {
 
   const firstPlainText = scalarEligible.find((colIdx) => NEW_FAST_PLAIN_TEXT_TYPES.has(st.columnTypes?.[colIdx]));
   if (firstPlainText !== undefined) {
-    const extras = scalarEligible.filter((colIdx) => colIdx !== firstPlainText).slice(0, 2);
+    const extras = scalarEligible.filter((colIdx) => colIdx !== firstPlainText).slice(0, 1);
     return new Set([firstPlainText, ...extras]);
   }
-  return new Set(scalarEligible.slice(0, 3));
+  return new Set(scalarEligible.slice(0, 2));
 }
 
 function syncNewFastToggleButton(container, expanded) {

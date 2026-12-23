@@ -545,6 +545,23 @@ export function rbacEnforceMenuVisibility(menuContainer) {
 }
 
 /**
+ * @function canCreateInRelation
+ * @description Checks whether the current user is permitted to create records in the given relation
+ * according to RBAC permissions. Returns true when no current user is set, no entity name is
+ * available, or no RBAC deny rule matches.
+ * @param {Object|null|undefined} stateOrRelation - Relation state (`st`) or relation definition (`{ name }`)
+ * @returns {boolean} True when record creation is allowed
+ */
+export function canCreateInRelation(stateOrRelation) {
+  if (!stateOrRelation || typeof stateOrRelation !== 'object') return true;
+  const username = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+  if (!username) return true;
+  const entityName = (stateOrRelation.relation && stateOrRelation.relation.name) || stateOrRelation.name || '';
+  if (!entityName) return true;
+  return checkPermission('relation', entityName, 'create', username);
+}
+
+/**
  * @function rbacEnforceRelationActions
  * @description Hides/disables create, update, and delete action buttons based on RBAC permissions.
  * Checks permissions for the current user against the relation's entity name.
@@ -566,7 +583,7 @@ export function rbacEnforceRelationActions(st) {
   actions.forEach(function(action) {
     const allowed = checkPermission('relation', entityName, action, username);
     const selectors = {
-      create: '.btn-new-record, .btn-new-quick, .btn-new-fast-quick, [data-testid="button-new"], [data-testid="button-new-fast-quick"], [data-empty-action="new-row"], [data-empty-action="new-fast-row"]',
+      create: '.btn-new-record, .btn-new-quick, .btn-new-fast-quick, [data-testid="button-new"], [data-testid="button-new-fast-quick"], [data-empty-action="new-row"], [data-empty-action="new-fast-row"], [data-action="new-fast-row"]',
       update: '.btn-edit-row, [data-action="edit"]',
       delete: '.btn-delete-row, [data-action="delete"]'
     };

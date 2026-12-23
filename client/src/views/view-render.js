@@ -17,7 +17,7 @@
 
 import { refreshTemplateCommands, renderTemplateTopBar } from '../core/templates.js';
 import { DEFAULT_REL_OPTIONS, TEMPLATE_ALWAYS_VISIBLE_OPS } from '../core/constants.js';
-import { hasNewFastEligibleAttributes } from '../core/column-introspection.js';
+import { canCreateInRelation } from '../core/rbac.js';
 import { state, relationInstances, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
 import { applyQuickSearch } from '../core/filtering.js';
 import { shouldShowLessonIcon, showLessonPanel } from '../ui/lesson-panel.js';
@@ -310,7 +310,7 @@ export function getEffectiveAlwaysVisibleOptions(relOptions, stateOrRelation) {
   let options = (!relOptions || !relOptions.show_templates)
     ? base.filter(op => !TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op))
     : [...base];
-  if (stateOrRelation !== undefined && !hasNewFastEligibleAttributes(stateOrRelation)) {
+  if (stateOrRelation !== undefined && !canCreateInRelation(stateOrRelation)) {
     options = options.filter(op => op !== 'New Fast');
   }
   return options;

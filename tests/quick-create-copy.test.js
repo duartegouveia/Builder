@@ -31,6 +31,10 @@ import {
   handleAlwaysVisibleAction,
   setAdvancedSearchDeps,
 } from '../client/src/ui/advanced-search.js';
+import {
+  _setRbacDeps,
+  invalidateRbacCache,
+} from '../client/src/core/rbac.js';
 await import('../client/src/relation-translations.js');
 const RELATION_TRANSLATIONS = window.RELATION_TRANSLATIONS;
 window.t = (key) => key;
@@ -300,7 +304,7 @@ test('copy asks for replacement values when a declared composite key collides', 
 
 const waitFocus = () => new Promise((resolve) => setTimeout(resolve, 65));
 
-test('New Fast fallback selects first plain-text column plus up to two editable scalar columns and excludes non-scalar/readonly/hidden/audit/derived/container/non-editable-lookup columns', () => {
+test('New Fast fallback selects up to two editable scalar columns (preferring first plain-text) and excludes non-scalar/readonly/hidden/audit/derived/container/non-editable-lookup columns', () => {
   setAttributeLookup();
   const st = makeState([
     { name: 'id', type: 'id' },
@@ -320,10 +324,10 @@ test('New Fast fallback selects first plain-text column plus up to two editable 
     { name: 'bool1', type: 'boolean' },
     { name: 'float1', type: 'float' },
   ]);
-  // First plain-text is index 13 (string1), plus first two other editable scalars: 11 (num1) and 12 (date1).
-  assert.deepEqual([...getNewFastColumnIndices(st)].sort((a, b) => a - b), [11, 12, 13]);
+  // First plain-text is index 13 (string1), plus first other editable scalar: 11 (num1).
+  assert.deepEqual([...getNewFastColumnIndices(st)].sort((a, b) => a - b), [11, 13]);
 
-  // Relation with only non-text editable scalars picks up to 3 editable scalars.
+  // Relation with only non-text editable scalars picks up to 2 editable scalars.
   const scalarsOnly = makeState([
     { name: 'id', type: 'id' },
     { name: 'n1', type: 'int' },
@@ -331,7 +335,7 @@ test('New Fast fallback selects first plain-text column plus up to two editable 
     { name: 'b1', type: 'boolean' },
     { name: 'f1', type: 'float' },
   ]);
-  assert.deepEqual([...getNewFastColumnIndices(scalarsOnly)], [1, 2, 3]);
+  assert.deepEqual([...getNewFastColumnIndices(scalarsOnly)], [1, 2]);
 
   // Relation with zero eligible quick-entry fields returns empty set.
   const noneEligible = makeState([
@@ -556,4 +560,132 @@ test('all new Novo Rápido translation keys exist in all six languages', () => {
       assert.ok(typeof RELATION_TRANSLATIONS[key][lang] === 'string' && RELATION_TRANSLATIONS[key][lang].trim().length > 0, `${key}.${lang} is non-empty`);
     }
   }
+});
+
+test('REG-01: unmarked string1/string2 relation works in A1 (0 & 2 rows) and A2, preserves values on expand, blocks empty save, cancels cleanly, and appends preserving origin rows', async () => {
+  const toasts = [];
+  installUiDeps(toasts, {
+    isCardinalityMaxReached: () => false,
+    getHighlightedRow: () => null,
+    getSelectedRows: () => new Set(),
+  });
+  setAdvancedSearchDeps({
+    t: window.t,
+    tf: window.tf,
+    handleRowOperation,
+    isCardinalityMaxReached: () => false,
+    getHighlightedRow: () => null,
+  });
+
+  const makeUnmarked = (items) => {
+    const st = uiState([
+      { name: 'id', type: 'id' },
+      { name: 'string1', type: 'string' },
+      { name: 'string2', type: 'string' },
+      { name: 'extra', type: 'string' },
+    ], items);
+    st.relation.name = 'UnmarkedRel';
+    st.rel_options.general_line_options = ['New', 'New Fast'];
+    st.rel_options.general_always_visible_options = ['New', 'New Fast'];
+    return st;
+  };
+
+  // 1) A1 with 0 rows: opens with string1 and string2 visible, extra hidden
+  const stEmpty = makeUnmarked([]);
+  handleAlwaysVisibleAction(stEmpty, 'new-fast-row');
+  await waitFocus();
+  let content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  let footer = document.querySelector('.filter-dialog-footer');
+  assert.ok(content, '0-row A1 opens dialog');
+  assert.equal(content.querySelector('[data-field-col="1"]').classList.contains('new-fast-field-hidden'), false, 'string1 visible');
+  assert.equal(content.querySelector('[data-field-col="2"]').classList.contains('new-fast-field-hidden'), false, 'string2 visible');
+  assert.equal(content.querySelector('[data-field-col="3"]').classList.contains('new-fast-field-hidden'), true, 'extra hidden');
+
+  // Empty save is blocked with error toast
+  footer.querySelector('.save-record').click();
+  assert.equal(stEmpty.relation.items.length, 0, 'empty save blocked');
+  assert.ok(toasts.some((item) => item.type === 'error' && item.message === 'relation.dialog.new_fast_empty_error'));
+
+  // Preserves typed values when expanding to all fields
+  content.querySelector('[data-col="1"]').value = 'typed-one';
+  footer.querySelector('.toggle-new-fast-fields').click();
+  assert.equal(content.querySelector('[data-field-col="3"]').classList.contains('new-fast-field-hidden'), false, 'expand reveals extra');
+  assert.equal(content.querySelector('[data-col="1"]').value, 'typed-one', 'expand preserves typed value');
+  footer.querySelector('.close-popup').click();
+  assert.equal(stEmpty.relation.items.length, 0, 'cancel leaves 0-row relation unchanged');
+
+  // 2) A1 with 2 rows: cancel does not mutate origin rows
+  const originRows = [
+    [1, 'alpha', 'a2', 'a3'],
+    [2, 'beta', 'b2', 'b3'],
+  ];
+  const stTwo = makeUnmarked(originRows.map((r) => [...r]));
+  handleAlwaysVisibleAction(stTwo, 'new-fast-row');
+  await waitFocus();
+  content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  footer = document.querySelector('.filter-dialog-footer');
+  content.querySelector('[data-col="1"]').value = 'discarded';
+  footer.querySelector('.close-popup').click();
+  assert.deepEqual(stTwo.relation.items, originRows, 'cancel keeps existing 2 rows intact');
+
+  // 3) A2 row context menu on 2-row relation: save appends a new row preserving origin rows
+  showRowOperationsMenu(0, 10, 10, stTwo);
+  const menuItem = document.querySelector('.row-ops-menu [data-action="new-fast-row"]');
+  assert.ok(menuItem, 'A2 row menu shows new-fast-row for unmarked relation');
+  menuItem.click();
+  await waitFocus();
+  content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  footer = document.querySelector('.filter-dialog-footer');
+  content.querySelector('[data-col="1"]').value = 'gamma';
+  content.querySelector('[data-col="2"]').value = 'g2';
+  footer.querySelector('.save-record').click();
+  assert.equal(stTwo.relation.items.length, 3, 'save appends one new row');
+  assert.deepEqual(stTwo.relation.items[0], originRows[0], 'first origin row preserved');
+  assert.deepEqual(stTwo.relation.items[1], originRows[1], 'second origin row preserved');
+  assert.equal(stTwo.relation.items[2][1], 'gamma');
+  assert.equal(stTwo.relation.items[2][2], 'g2');
+
+  // 4) Marked mandatory field focuses on that mandatory field
+  const stMandatory = uiState([
+    { name: 'id', type: 'id' },
+    { name: 'string1', type: 'string' },
+    { name: 'string2', type: 'string', att: { attribute_kind: ['string'], mandatory: true } },
+    { name: 'extra', type: 'string' },
+  ], []);
+  stMandatory.relation.name = 'MandatoryRel';
+  handleAlwaysVisibleAction(stMandatory, 'new-fast-row');
+  await waitFocus();
+  content = document.querySelector('[id^="content-dialog-"] .popup-content-body');
+  assert.equal(content.querySelector('[data-field-col="1"]').classList.contains('new-fast-field-hidden'), true, 'unmarked string1 hidden');
+  assert.equal(content.querySelector('[data-field-col="2"]').classList.contains('new-fast-field-hidden'), false, 'mandatory string2 visible');
+  document.querySelectorAll('[id^="content-dialog-"], .nested-relation-overlay').forEach((el) => el.remove());
+
+  // 5) RBAC create deny hides A2 menu item and blocks A1 dispatch
+  const prevUser = window.currentUser;
+  window.currentUser = 'viewer_user';
+  _setRbacDeps({
+    allEntities: {
+      roles: { name: 'roles', columns: { id: 'id', name: 'string' }, items: [['r1', 'viewer']] },
+      actors: { name: 'actors', columns: { id: 'id', usernames: 'string', roles: 'string' }, items: [['a1', 'viewer_user', 'viewer']] },
+      permissions: {
+        name: 'permissions',
+        columns: { id: 'id', role: 'string', resource_type: 'string', resource_id: 'string', action: 'string', effect: 'string' },
+        items: [['p1', 'viewer', 'relation', 'UnmarkedRel', 'create', 'deny']],
+      },
+    },
+  });
+  invalidateRbacCache();
+  try {
+    document.body.innerHTML = '';
+    showRowOperationsMenu(0, 10, 10, stTwo);
+    assert.equal(document.querySelector('.row-ops-menu [data-action="new-fast-row"]'), null, 'RBAC deny hides new-fast-row in A2');
+    document.body.innerHTML = '';
+    handleAlwaysVisibleAction(stTwo, 'new-fast-row');
+    assert.equal(document.querySelector('[id^="content-dialog-"]'), null, 'RBAC deny blocks A1 new-fast-row dispatch');
+  } finally {
+    window.currentUser = prevUser;
+    _setRbacDeps({ allEntities: {} });
+    invalidateRbacCache();
+  }
+  await new Promise((r) => setTimeout(r, 15));
 });

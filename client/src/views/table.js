@@ -12,13 +12,13 @@ import { filterTags } from '../ui/column-preview.js';
   import { ownedElement } from './view-scope.js';
   import { getAttDisplayName, getI18nText, translateKind } from '../core/attribute-display.js';
   import { formatAuditDisplay, getAuditColumnIndices, hasAnyAuditColumns, isAuditAtt } from '../core/audit.js';
-  import { getActiveKind, getAtt, hasNewFastEligibleAttributes } from '../core/column-introspection.js';
+  import { getActiveKind, getAtt } from '../core/column-introspection.js';
   import { CONTAINER_KINDS, DEFAULT_REL_OPTIONS } from '../core/constants.js';
   import { getDerivedConfig, isDerivedAtt } from '../core/derived.js';
   import { applyFilters, applyQuickSearch } from '../core/filtering.js';
   import { buildChildrenCountMap, buildHierarchyPath, computeHierarchyChildsColumn, countAllDescendants, countDirectChildren, HIERARCHY_PYRAMID_ICON_SVG, isHierarchyLeaf } from '../core/hierarchy.js';
   import { getLookupConfig, isLookupAtt, resolveLookupColumnDef, resolveLookupPath } from '../core/lookups.js';
-  import { applyRbacEnforcement } from '../core/rbac.js';
+  import { applyRbacEnforcement, canCreateInRelation } from '../core/rbac.js';
   import { applySorting } from '../core/sorting.js';
   import { activateOnKeyboard } from '../core/utils.js';
   import { getBinningConfig, getCurrentHierarchyValue, getFilters, getFormatting, getGroupByColumns, getHighlightedRow, getManualResizeHeight, getPageSize, getQuickSearchText, getSelectedColumns, getSelectedRows, getShowAllDescendants, getSortCriteria, getSortedIndices, setCurrentHierarchyValue, setCurrentPage, state } from '../core/state.js';
@@ -783,7 +783,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     emptyActions.className = 'relation-empty-actions';
     const alwaysVisibleOptions = st.rel_options.general_always_visible_options || DEFAULT_REL_OPTIONS.general_always_visible_options;
     const hasNewAction = alwaysVisibleOptions.includes('New');
-    const hasNewFastAction = alwaysVisibleOptions.includes('New Fast') && hasNewFastEligibleAttributes(st);
+    const hasNewFastAction = alwaysVisibleOptions.includes('New Fast') && canCreateInRelation(st);
     const hasImportAction = alwaysVisibleOptions.includes('Import from File');
 
     if (hasNewAction) {
