@@ -34,13 +34,19 @@ import { createDemoDraft, prepareDemo } from '../client/src/core/demo-preview.js
 import test, { after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../server/db.js';
+import { flushSyncWrites } from '../server/sync/storage.js';
 import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // This test drives ingestBatch/resetSyncStorage, which write through to Postgres
-// via the shared neon pool. Close it on teardown so the idle socket + keepalive
-// timer don't keep this child process alive and hang `node --test tests/`.
+// via the shared neon pool. Drain queued writes and close the pool on teardown
+// so the idle socket + keepalive timer don't keep this child process alive and
+// hang `node --test tests/`.
 after(async () => {
-  await pool.end();
+  try {
+    await flushSyncWrites();
+  } finally {
+    await pool.end();
+  }
 });
 
 // In-memory localStorage stub — installed before importing sync-pending, which
