@@ -44,11 +44,21 @@ function t(k) { return (window.t || function(x) { return x; })(k); }
 /** @returns {string} Translated string with interpolated values, falls back to identity. */
 function tf(k, v) { return (window.tf || function(x) { return x; })(k, v); }
 /** Displays a toast notification to the user. */
-function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
+function showToast(msg, type, dur, options) { return _deps.showToast(msg, type, dur, options); }
 /** Logs an operation to the audit trail for the given state. */
 function logOperation(st, data) { return _deps.logOperation(st, data); }
 /** Resolves a column definition value to its canonical kind string. */
 function resolveColumnKind(colValue) { return _deps.resolveColumnKind(colValue); }
+/** Resolves a relation columns map into parallel names, types, and atts arrays. */
+function resolveAttColumns(columns) {
+  if (typeof _deps.resolveAttColumns === 'function') {
+    return _deps.resolveAttColumns(columns || {});
+  }
+  const names = Object.keys(columns || {});
+  const types = names.map(name => resolveColumnKind ? resolveColumnKind(columns[name]) : columns[name]);
+  const atts = names.map(name => columns[name]);
+  return { names, types, atts };
+}
 /** @returns {number[]} Array of row indices after sorting has been applied. */
 function getSortedIndices(st) { return _deps.getSortedIndices(st); }
 /** @returns {number[]} Array of row indices after filtering has been applied. */
@@ -65,6 +75,212 @@ function setDiagramNodes(st, v) { return _deps.setDiagramNodes(st, v); }
 function getColumnsVisible(st) { return _deps.getColumnsVisible(st); }
 /** Sets the columns-visible map on state. */
 function setColumnsVisible(st, v) { return _deps.setColumnsVisible(st, v); }
+
+/** @private Session-only stable identity for rows without a persistent ID column. */
+const sessionClusteringRowKeys = new WeakMap();
+let nextSessionClusteringRowKey = 1;
+
+/** Default destination column definitions for saving clustering output. */
+export const DEFAULT_CLUSTER_COLUMNS = [
+  { role: 'cluster', baseName: 'cluster', type: 'int' },
+  { role: 'cluster_x', baseName: 'cluster_x', type: 'float' },
+  { role: 'cluster_y', baseName: 'cluster_y', type: 'float' }
+];
+
+/**
+ * Returns a stable row key for a relation row. Uses the persistent `id` column
+ * value when present (non-null, non-undefined), or falls back to a session-only
+ * WeakMap identity tied to the row object reference for ID-less relations.
+ *
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row array
+ * @returns {string|null} Stable row key
+ */
+export function getClusteringRowKey(st, row) {
+  if (!row) return null;
+  const idColIdx = Array.isArray(st?.columnTypes) ? st.columnTypes.findIndex(type => type === 'id') : -1;
+  if (idColIdx !== -1) {
+    const id = row[idColIdx];
+    if (id !== null && id !== undefined) {
+      return 'id:' + typeof id + ':' + String(id);
+    }
+  }
+  if ((typeof row !== 'object' && typeof row !== 'function') || row === null) return null;
+  let sessionKey = sessionClusteringRowKeys.get(row);
+  if (!sessionKey) {
+    sessionKey = 'session:' + nextSessionClusteringRowKey++;
+    sessionClusteringRowKeys.set(row, sessionKey);
+  }
+  return sessionKey;
+}
+
+/**
+ * Canonicalizes a single cell value into a deterministic string token for
+ * input-change detection.
+ * @param {*} val - Cell value
+ * @returns {string} Canonical token
+ */
+function canonicalizeInputValue(val) {
+  if (val === null) return 'null';
+  if (val === undefined) return 'undef';
+  if (typeof val === 'number') {
+    if (Number.isNaN(val)) return 'num:NaN';
+    if (Object.is(val, -0)) return 'num:0';
+    return 'num:' + String(val);
+  }
+  if (typeof val === 'boolean') return 'bool:' + (val ? '1' : '0');
+  if (typeof val === 'string') return 'str:' + JSON.stringify(val);
+  try {
+    return 'obj:' + JSON.stringify(val);
+  } catch {
+    return 'other:' + String(val);
+  }
+}
+
+/**
+ * Computes a canonical signature over a row's clustering input columns.
+ * @param {Array} row - Row array
+ * @param {number[]} colIndices - Indices of input columns
+ * @returns {string} Canonical signature
+ */
+export function computeClusteringInputSignature(row, colIndices) {
+  return colIndices.map(ci => canonicalizeInputValue(row[ci])).join('\u001f');
+}
+
+/**
+ * Proposes the three destination column names for saving clusters.
+ * If none of the default names (`cluster`, `cluster_x`, `cluster_y`) exist in
+ * `existingNames`, returns the defaults. If any default collides, finds the
+ * smallest numeric suffix >= 2 such that all three suffixed names are free.
+ *
+ * @param {string[]} existingNames - Current column names in the relation
+ * @returns {{ names: string[], suffix: number|null, defaultCollisions: string[] }}
+ */
+export function proposeClusterColumnNames(existingNames) {
+  const existingSet = new Set(existingNames || []);
+  const defaults = DEFAULT_CLUSTER_COLUMNS.map(c => c.baseName);
+  const defaultCollisions = defaults.filter(name => existingSet.has(name));
+  if (defaultCollisions.length === 0) {
+    return { names: defaults, suffix: null, defaultCollisions: [] };
+  }
+  let suffix = 2;
+  while (true) {
+    const candidates = defaults.map(base => `${base}_${suffix}`);
+    if (candidates.every(name => !existingSet.has(name))) {
+      return { names: candidates, suffix, defaultCollisions };
+    }
+    suffix += 1;
+  }
+}
+
+/**
+ * Validates the three candidate destination column names against empty values,
+ * existing relation columns, and collisions among the three destinations themselves.
+ *
+ * @param {string[]} rawNames - Array of 3 raw name strings
+ * @param {string[]} existingNames - Current relation column names
+ * @returns {{ valid: boolean, names: string[], perColumn: Array<{ ok: boolean, reason: string|null, name: string }> }}
+ */
+export function validateClusterColumnNames(rawNames, existingNames) {
+  const existingSet = new Set(existingNames || []);
+  const names = (rawNames || []).map(n => String(n ?? '').trim());
+  const counts = new Map();
+  names.forEach(name => {
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  });
+
+  const perColumn = names.map(name => {
+    if (!name) return { ok: false, reason: 'empty', name };
+    if (existingSet.has(name)) return { ok: false, reason: 'exists', name };
+    if ((counts.get(name) || 0) > 1) return { ok: false, reason: 'duplicate', name };
+    return { ok: true, reason: null, name };
+  });
+
+  const valid = perColumn.length === DEFAULT_CLUSTER_COLUMNS.length && perColumn.every(entry => entry.ok);
+  return { valid, names, perColumn };
+}
+
+/**
+ * Resolves diagram nodes to current relation row indices by stable row keys and
+ * verifies that no keys are missing or duplicated and that clustering input
+ * columns and row values have not changed since clustering ran.
+ *
+ * @param {Object} st - Relation state
+ * @param {Object[]} nodes - Diagram nodes from clustering
+ * @returns {{ ok: true, targets: Array<{ node: Object, targetRowIdx: number, rowKey: string }> } | { ok: false, reason: 'missing_key'|'duplicate_key'|'stale_input' }}
+ */
+export function validateClusteringSaveTargets(st, nodes) {
+  const items = st?.relation?.items;
+  if (!Array.isArray(items) || !Array.isArray(nodes) || nodes.length === 0) {
+    return { ok: false, reason: 'missing_key' };
+  }
+
+  const meta = st._clusteringMeta;
+  if (!meta || !Array.isArray(meta.inputColumns)) {
+    return { ok: false, reason: 'stale_input' };
+  }
+
+  // Verify persistent id column identity mode has not changed.
+  const currentIdIdx = Array.isArray(st.columnTypes) ? st.columnTypes.findIndex(type => type === 'id') : -1;
+  const currentIdColName = currentIdIdx !== -1 ? st.columnNames[currentIdIdx] : null;
+  if (meta.idColName !== currentIdColName) {
+    return { ok: false, reason: 'missing_key' };
+  }
+
+  // Resolve current indices of all clustering input columns and verify types match.
+  const currentInputColIndices = [];
+  for (const col of meta.inputColumns) {
+    const idx = st.columnNames.indexOf(col.name);
+    if (idx === -1 || st.columnTypes[idx] !== col.type) {
+      return { ok: false, reason: 'stale_input' };
+    }
+    currentInputColIndices.push(idx);
+  }
+
+  // Index all current rows by stable row key.
+  const keyToRowIndices = new Map();
+  for (let r = 0; r < items.length; r++) {
+    const key = getClusteringRowKey(st, items[r]);
+    if (!key) continue;
+    let list = keyToRowIndices.get(key);
+    if (!list) {
+      list = [];
+      keyToRowIndices.set(key, list);
+    }
+    list.push(r);
+  }
+
+  const seenNodeKeys = new Set();
+  const targets = [];
+
+  for (const node of nodes) {
+    if (!node || !node.rowKey) {
+      return { ok: false, reason: 'missing_key' };
+    }
+    if (seenNodeKeys.has(node.rowKey)) {
+      return { ok: false, reason: 'duplicate_key' };
+    }
+    seenNodeKeys.add(node.rowKey);
+
+    const matches = keyToRowIndices.get(node.rowKey);
+    if (!matches || matches.length === 0) {
+      return { ok: false, reason: 'missing_key' };
+    }
+    if (matches.length > 1) {
+      return { ok: false, reason: 'duplicate_key' };
+    }
+
+    const targetRowIdx = matches[0];
+    const currentSig = computeClusteringInputSignature(items[targetRowIdx], currentInputColIndices);
+    if (currentSig !== node.inputSignature) {
+      return { ok: false, reason: 'stale_input' };
+    }
+
+    targets.push({ node, targetRowIdx, rowKey: node.rowKey });
+  }
+
+  return { ok: true, targets };
+}
 
 /**
  * Orchestrates the full clustering pipeline: data extraction, normalization, t-SNE
@@ -130,7 +346,24 @@ export function runClustering(st) {
     return;
   }
   
-  const data = getSortedIndices(st).map(i => {
+  const rowIndices = [...getSortedIndices(st)];
+  const inputColumns = cols.map(colIdx => ({
+    name: st.columnNames[colIdx],
+    type: st.columnTypes[colIdx]
+  }));
+  const idColIdx = st.columnTypes.findIndex(type => type === 'id');
+  const idColName = idColIdx !== -1 ? st.columnNames[idColIdx] : null;
+  const rowSnapshots = rowIndices.map(rowIdx => {
+    const row = st.relation.items[rowIdx];
+    return {
+      rowIdx,
+      rowKey: getClusteringRowKey(st, row),
+      inputSignature: computeClusteringInputSignature(row, cols)
+    };
+  });
+  const totalRowsAtRun = st.relation.items.length;
+
+  const data = rowIndices.map(i => {
     const row = st.relation.items[i];
     return cols.map(colIdx => {
       const val = row[colIdx];
@@ -214,7 +447,9 @@ export function runClustering(st) {
     const ballRadius = Math.max(4, Math.min(12, 200 / Math.sqrt(nRows)));
     
     let nodes = result.map((p, i) => ({
-      idx: getSortedIndices(st)[i],
+      idx: rowSnapshots[i].rowIdx,
+      rowKey: rowSnapshots[i].rowKey,
+      inputSignature: rowSnapshots[i].inputSignature,
       x: padding + ((p[0] - minX) / rangeX) * (width - 2 * padding),
       y: padding + ((p[1] - minY) / rangeY) * (height - 2 * padding),
       tsneX: p[0],
@@ -233,6 +468,12 @@ export function runClustering(st) {
     
     nodes = applyCollisionDetection(nodes, width, height, padding);
     
+    st._clusteringMeta = {
+      inputColumns,
+      idColName,
+      totalRowsAtRun,
+      includedCount: rowIndices.length
+    };
     setDiagramNodes(st, nodes);
     st.diagramBallRadius = ballRadius;
     
@@ -246,68 +487,499 @@ export function runClustering(st) {
 }
 
 /**
- * Adds three computed columns to the relation: cluster assignment, t-SNE X coordinate,
- * and t-SNE Y coordinate. If columns already exist, they are updated in place.
+ * Refreshes Table, Spreadsheet (Folha), JSON output, and active auxiliary views
+ * together after committing or undoing a cluster-column save.
+ * @param {Object} st - Relation instance state
+ */
+function refreshViewsAfterClusterMutation(st) {
+  if (typeof _deps.notifyRelationMutated === 'function') {
+    _deps.notifyRelationMutated(st, { render: false, clearDerived: true, persist: true });
+  } else {
+    if (typeof _deps.clearDerivedCache === 'function') _deps.clearDerivedCache(st);
+    if (typeof _deps.updateJsonOutput === 'function') _deps.updateJsonOutput(st);
+    else if (typeof _deps.outputRelationState === 'function') _deps.outputRelationState(st);
+  }
+
+  const root = st.container || (typeof document !== 'undefined' ? document : null);
+  if (typeof _deps.renderTable === 'function') {
+    _deps.renderTable(st);
+  }
+  if (typeof _deps.renderSpreadsheet === 'function' && root && root.querySelector('.spreadsheet-table-container')) {
+    _deps.renderSpreadsheet(st);
+  }
+  const currentView = typeof _deps.getCurrentView === 'function' ? _deps.getCurrentView(st) : null;
+  if (currentView === 'structure' && typeof _deps.renderStructure === 'function') {
+    _deps.renderStructure(st);
+  } else if (currentView === 'cards' && typeof _deps.renderCardsView === 'function') {
+    _deps.renderCardsView(st);
+  }
+}
+
+/**
+ * Builds and validates a staged copy of the relation columns, visibility map,
+ * and rows before mutating live state.
  *
- * For each diagram node, writes:
- * - `cluster`: 1-based cluster number (int)
- * - `cluster_x`: t-SNE X coordinate rounded to 3 decimals (float)
- * - `cluster_y`: t-SNE Y coordinate rounded to 3 decimals (float)
+ * @param {Object} st - Relation state
+ * @param {Array<{ node: Object, targetRowIdx: number, rowKey: string }>} targets - Resolved row targets
+ * @param {string[]} destNames - Three validated destination column names
+ * @returns {Object} Validation result with staged payload or `{ ok: false, reason }`
+ */
+export function stageClusterSave(st, targets, destNames) {
+  const nameCheck = validateClusterColumnNames(destNames, st.columnNames);
+  if (!nameCheck.valid) {
+    return { ok: false, reason: 'invalid_names', nameCheck };
+  }
+
+  const cleanNames = nameCheck.names;
+  const priorColCount = st.columnNames.length;
+  const stagedColumns = { ...st.relation.columns };
+  DEFAULT_CLUSTER_COLUMNS.forEach((def, idx) => {
+    stagedColumns[cleanNames[idx]] = def.type;
+  });
+
+  const stagedResolved = resolveAttColumns(stagedColumns);
+  if (stagedResolved.names.length !== priorColCount + DEFAULT_CLUSTER_COLUMNS.length) {
+    return { ok: false, reason: 'column_count_mismatch' };
+  }
+  for (let i = 0; i < DEFAULT_CLUSTER_COLUMNS.length; i++) {
+    const colIdx = priorColCount + i;
+    if (stagedResolved.names[colIdx] !== cleanNames[i] || stagedResolved.types[colIdx] !== DEFAULT_CLUSTER_COLUMNS[i].type) {
+      return { ok: false, reason: 'column_def_mismatch' };
+    }
+  }
+
+  const stagedItems = st.relation.items.map(row => [...row, null, null, null]);
+  const touchedIndices = new Set();
+
+  for (const { node, targetRowIdx } of targets) {
+    if (targetRowIdx < 0 || targetRowIdx >= stagedItems.length || touchedIndices.has(targetRowIdx)) {
+      return { ok: false, reason: 'invalid_target_row' };
+    }
+    touchedIndices.add(targetRowIdx);
+
+    const clusterVal = Math.trunc(Number(node.cluster)) + 1;
+    const xVal = Math.round((node.tsneX ?? node.x) * 1000) / 1000;
+    const yVal = Math.round((node.tsneY ?? node.y) * 1000) / 1000;
+    if (!Number.isInteger(clusterVal) || clusterVal < 1 || !Number.isFinite(xVal) || !Number.isFinite(yVal)) {
+      return { ok: false, reason: 'invalid_cluster_values' };
+    }
+
+    stagedItems[targetRowIdx][priorColCount] = clusterVal;
+    stagedItems[targetRowIdx][priorColCount + 1] = xVal;
+    stagedItems[targetRowIdx][priorColCount + 2] = yVal;
+  }
+
+  for (let r = 0; r < stagedItems.length; r++) {
+    if (stagedItems[r].length !== stagedResolved.names.length) {
+      return { ok: false, reason: 'row_length_mismatch' };
+    }
+  }
+
+  const cv = getColumnsVisible(st);
+  const hasCv = Boolean(cv && typeof cv === 'object' && Object.keys(cv).length > 0);
+  const stagedCv = hasCv
+    ? { ...cv, [cleanNames[0]]: 0, [cleanNames[1]]: 0, [cleanNames[2]]: 0 }
+    : cv;
+
+  return {
+    ok: true,
+    destNames: cleanNames,
+    priorColCount,
+    stagedColumns,
+    stagedResolved,
+    stagedItems,
+    stagedCv,
+    hasCv
+  };
+}
+
+/**
+ * Applies a validated staged cluster save atomically to live state, registers
+ * a reversible undo entry, updates all views and JSON output, and logs the op.
  *
- * Handles columns-visible state: newly created columns are added as hidden (value 0)
- * to avoid disrupting the current table layout.
+ * @param {Object} st - Relation state
+ * @param {Object} staged - Validated output from `stageClusterSave`
+ * @param {Array} targets - Resolved targets
+ * @param {number} outsideFilterCount - Number of rows outside the clustered subset
+ * @returns {{ ok: true, columns: string[], undoEntry: Object }}
+ */
+function commitStagedClusterSave(st, staged, targets, outsideFilterCount) {
+  const { destNames, priorColCount, stagedColumns, stagedResolved, stagedItems, stagedCv, hasCv } = staged;
+
+  const priorColumns = { ...st.relation.columns };
+  const priorCvRaw = getColumnsVisible(st);
+  const priorCv = priorCvRaw && typeof priorCvRaw === 'object' ? { ...priorCvRaw } : priorCvRaw;
+  const priorItemsSnapshot = st.relation.items.map(row => [...row]);
+
+  // Apply atomically to live state while preserving existing row array references
+  // so WeakMap session keys on ID-less rows remain valid across commit and undo.
+  st.relation.columns = stagedColumns;
+  for (let r = 0; r < st.relation.items.length; r++) {
+    st.relation.items[r].push(
+      stagedItems[r][priorColCount],
+      stagedItems[r][priorColCount + 1],
+      stagedItems[r][priorColCount + 2]
+    );
+  }
+  st.columnNames = stagedResolved.names;
+  st.columnTypes = stagedResolved.types;
+  st.columnAtts = stagedResolved.atts;
+  if (typeof _deps.buildColumnDependencies === 'function') {
+    _deps.buildColumnDependencies(st);
+  }
+  if (hasCv) {
+    setColumnsVisible(st, stagedCv);
+  }
+
+  const numClusters = new Set(targets.map(entry => entry.node.cluster)).size;
+  logOperation(st, {
+    op: 'clusters_as_column',
+    columns: [...destNames],
+    types: DEFAULT_CLUSTER_COLUMNS.map(d => d.type),
+    affected_rows: targets.length,
+    outside_filter_rows: outsideFilterCount,
+    num_clusters: numClusters
+  });
+
+  const undoEntry = {
+    undone: false,
+    columns: [...destNames],
+    undo: () => {
+      if (undoEntry.undone) return false;
+      undoEntry.undone = true;
+
+      st.relation.columns = { ...priorColumns };
+      if (st.relation.items.length === priorItemsSnapshot.length) {
+        for (let r = 0; r < priorItemsSnapshot.length; r++) {
+          const row = st.relation.items[r];
+          const snap = priorItemsSnapshot[r];
+          row.length = snap.length;
+          for (let c = 0; c < snap.length; c++) {
+            row[c] = snap[c];
+          }
+        }
+      } else {
+        st.relation.items = priorItemsSnapshot.map(row => [...row]);
+      }
+
+      const restoredResolved = resolveAttColumns(st.relation.columns);
+      st.columnNames = restoredResolved.names;
+      st.columnTypes = restoredResolved.types;
+      st.columnAtts = restoredResolved.atts;
+      if (typeof _deps.buildColumnDependencies === 'function') {
+        _deps.buildColumnDependencies(st);
+      }
+
+      setColumnsVisible(st, priorCv && typeof priorCv === 'object' ? { ...priorCv } : priorCv);
+
+      logOperation(st, {
+        op: 'clusters_as_column_undo',
+        columns: [...destNames]
+      });
+
+      refreshViewsAfterClusterMutation(st);
+      showToast(t('relation.toast.clusters_undone'), 'info');
+      return true;
+    }
+  };
+
+  if (!Array.isArray(st._clusterSaveUndoStack)) st._clusterSaveUndoStack = [];
+  st._clusterSaveUndoStack.push(undoEntry);
+  if (st._clusterSaveUndoStack.length > 20) st._clusterSaveUndoStack.shift();
+
+  refreshViewsAfterClusterMutation(st);
+  showToast(
+    tf('relation.toast.clusters_saved_cols', { cols: destNames.join(', ') }),
+    'success',
+    7000,
+    {
+      actionLabel: t('relation.toast.undo'),
+      onAction: () => undoEntry.undo()
+    }
+  );
+
+  return { ok: true, columns: [...destNames], undoEntry };
+}
+
+/**
+ * Undoes the most recent un-reverted cluster-column save operation on `st`.
+ * @param {Object} [st] - Relation state; defaults to getState()
+ * @returns {boolean} True if an undo entry was reverted, false otherwise
+ */
+export function undoLastClusterSave(st) {
+  if (!st) st = getState();
+  const stack = st?._clusterSaveUndoStack;
+  if (!Array.isArray(stack) || stack.length === 0) return false;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (!stack[i].undone) {
+      return stack[i].undo();
+    }
+  }
+  return false;
+}
+
+/**
+ * Opens the pre-write confirmation dialog for saving clustering columns.
+ * Displays the three destination names, their types (`int`, `float`, `float`),
+ * conflict indicators, affected row count, and rows outside the current filter.
+ * Allows editing all three names with live validation and blocks confirmation
+ * on empty names or any collision. Cancel and Escape dismiss with zero mutations.
  *
- * Logs the operation with column names and number of distinct clusters.
+ * @param {Object} st - Relation state
+ * @param {Object[]} nodes - Diagram nodes
+ * @param {Array} targets - Resolved targets from `validateClusteringSaveTargets`
+ * @returns {HTMLElement} The dialog overlay element
+ */
+function openClusterSaveConfirmDialog(st, nodes, targets) {
+  const existing = document.querySelector('.cluster-save-dialog-overlay');
+  if (existing) existing.remove();
+
+  const proposal = proposeClusterColumnNames(st.columnNames);
+  const affectedCount = targets.length;
+  const outsideFilterCount = Math.max(0, st.relation.items.length - affectedCount);
+
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay cluster-save-dialog-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog cluster-save-dialog';
+
+  const titleEl = document.createElement('h3');
+  titleEl.className = 'cluster-save-dialog-title';
+  titleEl.textContent = t('relation.clustering.save_dialog_title');
+  dialog.appendChild(titleEl);
+
+  const statsEl = document.createElement('div');
+  statsEl.className = 'cluster-save-stats';
+  const affectedBadge = document.createElement('span');
+  affectedBadge.className = 'cluster-save-stat cluster-save-stat-affected';
+  affectedBadge.textContent = tf('relation.clustering.affected_rows', { count: affectedCount });
+  const outsideBadge = document.createElement('span');
+  outsideBadge.className = 'cluster-save-stat cluster-save-stat-outside';
+  outsideBadge.textContent = tf('relation.clustering.outside_filter_rows', { count: outsideFilterCount });
+  statsEl.appendChild(affectedBadge);
+  statsEl.appendChild(outsideBadge);
+  dialog.appendChild(statsEl);
+
+  if (proposal.defaultCollisions.length > 0) {
+    const notice = document.createElement('div');
+    notice.className = 'cluster-save-conflict-notice';
+    notice.textContent = tf('relation.clustering.conflict_notice', {
+      cols: proposal.defaultCollisions.join(', ')
+    });
+    dialog.appendChild(notice);
+  }
+
+  const table = document.createElement('table');
+  table.className = 'cluster-save-table';
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  [
+    t('relation.clustering.col_header_name'),
+    t('relation.clustering.col_header_type'),
+    t('relation.clustering.col_header_status')
+  ].forEach(label => {
+    const th = document.createElement('th');
+    th.textContent = label;
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  const inputs = [];
+  const statusEls = [];
+
+  DEFAULT_CLUSTER_COLUMNS.forEach((def, idx) => {
+    const tr = document.createElement('tr');
+    tr.dataset.clusterRole = def.role;
+
+    const nameTd = document.createElement('td');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cluster-col-name-input';
+    input.dataset.clusterRole = def.role;
+    input.value = proposal.names[idx];
+    nameTd.appendChild(input);
+    tr.appendChild(nameTd);
+
+    const typeTd = document.createElement('td');
+    const typeBadge = document.createElement('span');
+    typeBadge.className = 'cluster-col-type-badge';
+    typeBadge.textContent = def.type;
+    typeTd.appendChild(typeBadge);
+    tr.appendChild(typeTd);
+
+    const statusTd = document.createElement('td');
+    const statusSpan = document.createElement('span');
+    statusSpan.className = 'cluster-col-status';
+    statusTd.appendChild(statusSpan);
+    tr.appendChild(statusTd);
+
+    tbody.appendChild(tr);
+    inputs.push(input);
+    statusEls.push(statusSpan);
+  });
+
+  table.appendChild(tbody);
+  dialog.appendChild(table);
+
+  const errorBanner = document.createElement('div');
+  errorBanner.className = 'cluster-save-validation-error';
+  errorBanner.style.display = 'none';
+  dialog.appendChild(errorBanner);
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'confirm-dialog-buttons';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'btn btn-outline btn-cluster-save-cancel';
+  cancelBtn.textContent = t('relation.clustering.cancel');
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.type = 'button';
+  confirmBtn.className = 'btn btn-primary btn-cluster-save-confirm';
+  confirmBtn.textContent = t('relation.clustering.confirm_save');
+
+  btnRow.appendChild(cancelBtn);
+  btnRow.appendChild(confirmBtn);
+  dialog.appendChild(btnRow);
+  overlay.appendChild(dialog);
+
+  const closeDialog = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
+    overlay.remove();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeDialog();
+    }
+  };
+
+  const updateValidation = () => {
+    const rawNames = inputs.map(inp => inp.value);
+    const check = validateClusterColumnNames(rawNames, st.columnNames);
+    const errors = [];
+
+    check.perColumn.forEach((entry, idx) => {
+      const def = DEFAULT_CLUSTER_COLUMNS[idx];
+      const input = inputs[idx];
+      const statusEl = statusEls[idx];
+      input.classList.toggle('is-invalid', !entry.ok);
+      statusEl.className = 'cluster-col-status';
+
+      if (!entry.ok) {
+        statusEl.classList.add('status-error');
+        if (entry.reason === 'empty') {
+          const msg = t('relation.clustering.err_empty_name');
+          statusEl.textContent = msg;
+          errors.push(msg);
+        } else if (entry.reason === 'exists') {
+          const msg = tf('relation.clustering.err_exists', { col: entry.name });
+          statusEl.textContent = msg;
+          errors.push(msg);
+        } else if (entry.reason === 'duplicate') {
+          const msg = t('relation.clustering.err_duplicate_dest');
+          statusEl.textContent = msg;
+          errors.push(msg);
+        }
+      } else if (proposal.defaultCollisions.includes(def.baseName) && entry.name !== def.baseName) {
+        statusEl.classList.add('status-renamed');
+        statusEl.textContent = tf('relation.clustering.status_renamed_from', { orig: def.baseName });
+      } else {
+        statusEl.classList.add('status-ok');
+        statusEl.textContent = t('relation.clustering.status_ok');
+      }
+    });
+
+    confirmBtn.disabled = !check.valid;
+    if (errors.length > 0) {
+      errorBanner.textContent = [...new Set(errors)].join(' ');
+      errorBanner.style.display = 'block';
+    } else {
+      errorBanner.textContent = '';
+      errorBanner.style.display = 'none';
+    }
+    return check;
+  };
+
+  inputs.forEach(input => {
+    input.addEventListener('input', updateValidation);
+  });
+
+  cancelBtn.addEventListener('click', closeDialog);
+  confirmBtn.addEventListener('click', () => {
+    const check = updateValidation();
+    if (!check.valid) return;
+
+    // Re-validate row keys and input signatures right before committing.
+    const targetCheck = validateClusteringSaveTargets(st, nodes);
+    if (!targetCheck.ok) {
+      closeDialog();
+      showStaleClusteringToast(targetCheck.reason);
+      return;
+    }
+
+    const latestOutsideCount = Math.max(0, st.relation.items.length - targetCheck.targets.length);
+    const staged = stageClusterSave(st, targetCheck.targets, check.names);
+    if (!staged.ok) {
+      closeDialog();
+      showToast(t('relation.toast.clusters_stage_failed'), 'error', 5000);
+      return;
+    }
+
+    closeDialog();
+    commitStagedClusterSave(st, staged, targetCheck.targets, latestOutsideCount);
+  });
+
+  document.addEventListener('keydown', onKeyDown, true);
+  document.body.appendChild(overlay);
+  updateValidation();
+  if (!confirmBtn.disabled) confirmBtn.focus();
+  else inputs[0]?.focus();
+
+  return overlay;
+}
+
+/** Displays the appropriate stale-data warning toast prompting recalculation. */
+function showStaleClusteringToast(reason) {
+  if (reason === 'missing_key') {
+    showToast(t('relation.clustering.stale_missing_key'), 'warning', 6000);
+  } else if (reason === 'duplicate_key') {
+    showToast(t('relation.clustering.stale_duplicate_key'), 'warning', 6000);
+  } else {
+    showToast(t('relation.clustering.stale_input_changed'), 'warning', 6000);
+  }
+}
+
+/**
+ * Protects existing columns and row alignment when saving clustering results:
+ * validates stable row keys and input signatures against current data, opens a
+ * confirmation dialog proposing conflict-free destination column names, stages
+ * and validates the update on a copy, and commits atomically with Undo support.
  *
  * @param {Object} [st] - Relation instance state; defaults to getState()
+ * @returns {{ ok: boolean, reason?: string, dialog?: HTMLElement }}
  */
 export function addClustersAsColumn(st) {
   if (!st) st = getState();
   const nodes = getDiagramNodes(st);
-  if (!nodes || nodes.length === 0) return;
-  
-  const colDefs = [
-    { name: 'cluster', type: 'int' },
-    { name: 'cluster_x', type: 'float' },
-    { name: 'cluster_y', type: 'float' }
-  ];
-  const cv = getColumnsVisible(st);
-  const hasCv = cv && Object.keys(cv).length > 0;
-  const colIndices = [];
-  let anyNew = false;
-  
-  colDefs.forEach(def => {
-    let idx = st.columnNames.indexOf(def.name);
-    const isNew = idx === -1;
-    if (isNew) {
-      anyNew = true;
-      st.relation.columns[def.name] = def.type;
-      st.columnNames.push(def.name);
-      st.columnTypes.push(def.type);
-      st.relation.items.forEach(row => row.push(null));
-      idx = st.columnNames.length - 1;
-      if (hasCv) {
-        cv[def.name] = 0;
-      }
-    }
-    colIndices.push(idx);
-  });
-  
-  if (anyNew && hasCv) {
-    setColumnsVisible(st, cv);
+  if (!nodes || nodes.length === 0) return { ok: false, reason: 'no_nodes' };
+
+  const targetCheck = validateClusteringSaveTargets(st, nodes);
+  if (!targetCheck.ok) {
+    showStaleClusteringToast(targetCheck.reason);
+    return { ok: false, reason: targetCheck.reason };
   }
-  
-  nodes.forEach(node => {
-    if (node.idx != null && node.idx < st.relation.items.length) {
-      const row = st.relation.items[node.idx];
-      row[colIndices[0]] = node.cluster + 1;
-      row[colIndices[1]] = Math.round((node.tsneX ?? node.x) * 1000) / 1000;
-      row[colIndices[2]] = Math.round((node.tsneY ?? node.y) * 1000) / 1000;
-    }
-  });
-  
-  logOperation(st, { op: 'clusters_as_column', columns: colDefs.map(d => d.name), num_clusters: new Set(nodes.map(n => n.cluster)).size });
-  showToast(t('relation.toast.clusters_updated'));
+
+  const dialog = openClusterSaveConfirmDialog(st, nodes, targetCheck.targets);
+  return { ok: true, dialog };
 }
 
 /**

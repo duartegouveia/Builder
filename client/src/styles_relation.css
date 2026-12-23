@@ -5741,6 +5741,113 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--red-700, var(--error-700));
 }
 
+/* Cluster Save Confirmation Dialog */
+.cluster-save-dialog {
+  max-width: 560px;
+  width: 92vw;
+  gap: 12px;
+}
+
+.cluster-save-dialog-title {
+  margin: 0;
+  font-size: var(--text-lg, 1.05rem);
+  font-weight: 600;
+  color: var(--slate-800, #1e293b);
+}
+
+.cluster-save-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cluster-save-stat {
+  font-size: var(--text-sm, 0.85rem);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--slate-100, #f1f5f9);
+  color: var(--slate-700, #334155);
+}
+
+.cluster-save-conflict-notice {
+  font-size: var(--text-sm, 0.85rem);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  line-height: 1.4;
+}
+
+.cluster-save-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm, 0.85rem);
+}
+
+.cluster-save-table th {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--slate-200, #e2e8f0);
+  color: var(--slate-600, #475569);
+  font-weight: 600;
+}
+
+.cluster-save-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--slate-100, #f1f5f9);
+  vertical-align: middle;
+}
+
+.cluster-col-name-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--slate-300, #cbd5e1);
+  border-radius: 6px;
+  font-size: var(--text-sm, 0.85rem);
+}
+
+.cluster-col-name-input.is-invalid {
+  border-color: var(--red-600, #dc2626);
+  background: #fef2f2;
+}
+
+.cluster-col-type-badge {
+  display: inline-block;
+  font-family: monospace;
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--slate-100, #f1f5f9);
+  color: var(--slate-700, #334155);
+}
+
+.cluster-col-status {
+  font-size: 0.8rem;
+}
+
+.cluster-col-status.status-ok {
+  color: #15803d;
+}
+
+.cluster-col-status.status-renamed {
+  color: #b45309;
+}
+
+.cluster-col-status.status-error {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.cluster-save-validation-error {
+  font-size: var(--text-sm, 0.85rem);
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
 /* Integrity Check Dialog */
 .integrity-check-dialog {
   background: var(--card-bg, var(--card));
