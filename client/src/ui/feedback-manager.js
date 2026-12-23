@@ -84,22 +84,34 @@ export function showFeedbackManager() {
   const stateSel = dialog.querySelector('.fm-filter-state');
   const contextInput = dialog.querySelector('.fm-filter-context');
 
+  let loadSeq = 0;
+  let renderGeneration = 0;
+  let patchSeq = 0;
+  const confirmedStatesById = new Map();
+  const activePatchSeqBySel = new WeakMap();
+
   function renderItems(items) {
+    renderGeneration++;
+    confirmedStatesById.clear();
+
     if (!items || items.length === 0) {
       listEl.innerHTML = '<p style="padding:24px;text-align:center;color:var(--muted-foreground,#888);" data-testid="feedback-manager-empty">' + escapeHtml(t('relation.feedback.empty')) + '</p>';
       return;
     }
     const rows = items.map(it => {
+      const itemId = String(it.id);
+      const confirmedState = String(it.state || '');
+      confirmedStatesById.set(itemId, confirmedState);
       const stateOptions = STATES.map(s =>
-        '<option value="' + s + '"' + (s === it.state ? ' selected' : '') + '>' + escapeHtml(stateLabel(s)) + '</option>'
+        '<option value="' + s + '"' + (s === confirmedState ? ' selected' : '') + '>' + escapeHtml(stateLabel(s)) + '</option>'
       ).join('');
-      return '<tr data-testid="feedback-row-' + it.id + '" style="border-bottom:1px solid var(--border-subtle);">' +
+      return '<tr data-testid="feedback-row-' + escapeHtml(itemId) + '" style="border-bottom:1px solid var(--border-subtle);">' +
         '<td style="padding:8px;white-space:nowrap;font-size:0.8rem;">' + escapeHtml(formatDate(it.dateTime)) + '</td>' +
         '<td style="padding:8px;font-size:0.85rem;">' + escapeHtml(it.username) + '</td>' +
         '<td style="padding:8px;font-size:0.85rem;">' + escapeHtml(typeLabel(it.type)) + '</td>' +
         '<td style="padding:8px;font-size:0.85rem;">' + escapeHtml(it.context) + '</td>' +
         '<td style="padding:8px;font-size:0.85rem;white-space:pre-wrap;">' + escapeHtml(it.content) + '</td>' +
-        '<td style="padding:8px;"><select class="fm-state-select" data-id="' + it.id + '" data-testid="feedback-state-' + it.id + '" style="padding:4px 8px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--surface-base);color:var(--foreground);">' + stateOptions + '</select></td>' +
+        '<td style="padding:8px;"><select class="fm-state-select" data-id="' + escapeHtml(itemId) + '" data-confirmed-state="' + escapeHtml(confirmedState) + '" data-testid="feedback-state-' + escapeHtml(itemId) + '" style="padding:4px 8px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--surface-base);color:var(--foreground);">' + stateOptions + '</select></td>' +
         '</tr>';
     }).join('');
     listEl.innerHTML =
@@ -115,11 +127,25 @@ export function showFeedbackManager() {
         '<tbody>' + rows + '</tbody>' +
       '</table>';
 
+    const currentRenderGen = renderGeneration;
+
     listEl.querySelectorAll('.fm-state-select').forEach(sel => {
       sel.addEventListener('change', () => {
         const id = sel.getAttribute('data-id');
         const newState = sel.value;
+        const reqRenderGen = currentRenderGen;
+        const reqPatchSeq = ++patchSeq;
+        activePatchSeqBySel.set(sel, reqPatchSeq);
         sel.disabled = true;
+
+        function isCurrentRequest() {
+          if (reqRenderGen !== renderGeneration) return false;
+          if (activePatchSeqBySel.get(sel) !== reqPatchSeq) return false;
+          if (!overlay.isConnected || !listEl.contains(sel)) return false;
+          if (sel.getAttribute('data-id') !== id) return false;
+          return true;
+        }
+
         fetch('/api/feedback/' + encodeURIComponent(id), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -127,12 +153,28 @@ export function showFeedbackManager() {
         }).then(res => {
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return res.json();
-        }).then(() => {
+        }).then(data => {
+          if (!isCurrentRequest()) return;
+          if (data && data.ok === false) {
+            throw new Error(data.error || 'state update rejected');
+          }
+          const serverState = (data && data.item && typeof data.item.state === 'string')
+            ? data.item.state
+            : (data && typeof data.state === 'string' ? data.state : newState);
+          confirmedStatesById.set(id, serverState);
+          sel.dataset.confirmedState = serverState;
+          sel.value = serverState;
           sel.disabled = false;
           if (_deps.showToast) _deps.showToast(t('relation.feedback.state_updated'), 'success');
           load();
         }).catch(err => {
+          if (!isCurrentRequest()) return;
+          const confirmed = confirmedStatesById.has(id)
+            ? confirmedStatesById.get(id)
+            : (sel.dataset.confirmedState || '');
+          sel.value = confirmed;
           sel.disabled = false;
+          if (typeof sel.focus === 'function') sel.focus();
           if (_deps.showToast) _deps.showToast(t('relation.feedback.state_update_error'), 'error');
           console.error('[feedback-manager] state update failed:', err);
         });
@@ -146,6 +188,8 @@ export function showFeedbackManager() {
   }
 
   function load() {
+    const myLoadSeq = ++loadSeq;
+    renderGeneration++;
     listEl.innerHTML = '<p style="padding:24px;text-align:center;color:var(--muted-foreground,#888);">' + escapeHtml(t('relation.feedback.loading')) + '</p>';
     const params = new URLSearchParams();
     if (typeSel.value) params.set('type', typeSel.value);
@@ -158,10 +202,12 @@ export function showFeedbackManager() {
         return res.json();
       })
       .then(data => {
+        if (myLoadSeq !== loadSeq || !overlay.isConnected) return;
         renderSummary(data.summary);
         renderItems(data.items || []);
       })
       .catch(err => {
+        if (myLoadSeq !== loadSeq || !overlay.isConnected) return;
         listEl.innerHTML = '<p style="padding:24px;text-align:center;color:#e53935;" data-testid="feedback-manager-error">' + escapeHtml(t('relation.feedback.load_error')) + '</p>';
         console.error('[feedback-manager] load failed:', err);
       });
