@@ -149,6 +149,25 @@ function getEntry(store, relName) {
   return store[relName];
 }
 
+function getIdColumnName(st) {
+  const idColIdx = (st && Array.isArray(st.columnTypes))
+    ? st.columnTypes.findIndex(t => t === 'id')
+    : -1;
+  if (idColIdx >= 0 && st && Array.isArray(st.columnNames) && st.columnNames[idColIdx]) {
+    return st.columnNames[idColIdx];
+  }
+  return 'id';
+}
+
+function getRecordId(st, rec) {
+  if (!rec || typeof rec !== 'object') return null;
+  const idColName = getIdColumnName(st);
+  if (idColName && Object.prototype.hasOwnProperty.call(rec, idColName)) {
+    return rec[idColName];
+  }
+  return rec.id != null ? rec.id : null;
+}
+
 function rowToRecord(st, row) {
   const rec = {};
   (st.columnNames || []).forEach((name, i) => { rec[name] = row[i]; });
@@ -162,6 +181,32 @@ function deepEqual(a, b) {
 
 function isLocalId(id) {
   return id == null || (typeof id === 'number' && id < 0);
+}
+
+function isValidServerId(serverId) {
+  if (serverId == null) return false;
+  if (typeof serverId === 'number') {
+    return Number.isFinite(serverId) && serverId > 0;
+  }
+  if (typeof serverId === 'string') {
+    const trimmed = serverId.trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    if (Number.isFinite(num) && String(num) === trimmed) {
+      return num > 0;
+    }
+    return true;
+  }
+  return false;
+}
+
+function cloneValue(val) {
+  if (val == null || typeof val !== 'object') return val;
+  try {
+    return JSON.parse(JSON.stringify(val));
+  } catch (e) {
+    return val;
+  }
 }
 
 /**
@@ -190,7 +235,7 @@ export function recomputeRelation(st) {
   if (!entry.baseline.established) {
     entry.baseline.items = items
       .map(row => rowToRecord(st, row))
-      .filter(r => !isLocalId(r.id));
+      .filter(r => !isLocalId(getRecordId(st, r)));
     entry.baseline.established = true;
     entry.baseline.establishedAt = new Date().toISOString();
 
@@ -210,7 +255,8 @@ export function recomputeRelation(st) {
 
   const baseById = new Map();
   (entry.baseline.items || []).forEach(rec => {
-    if (rec && rec.id != null) baseById.set(String(rec.id), rec);
+    const recId = getRecordId(st, rec);
+    if (rec && recId != null) baseById.set(String(recId), rec);
   });
 
   // Index queued ops by (kind+key) so we can update-in-place.
@@ -315,12 +361,13 @@ export function recomputeRelation(st) {
   // Detect deletions (in baseline but no longer in items).
   baseById.forEach((rec, idStr) => {
     if (seenIds.has(idStr)) return;
-    const key = 'delete::id:' + rec.id;
+    const recId = getRecordId(st, rec);
+    const key = 'delete::id:' + recId;
     if (queueByKey.has(key)) return;
     const op = {
       localOpId: nextLocalOpId(),
       kind: 'delete',
-      recordId: rec.id,
+      recordId: recId,
       localId: null,
       record: rec,
       atime: new Date().toISOString()
@@ -430,112 +477,446 @@ export function setSyncError(relName, error) {
 /**
  * Remaps the foreign key of a single association/pointer cell in place when it
  * references the given entity by an old (negative) local id that now has a
- * server-assigned id. Tolerant of malformed cells (graceful no-op).
+ * server-assigned id. Recurses into bundle-like plain objects so nested
+ * associations are repaired too. Tolerant of malformed cells (graceful no-op).
  *
- * @param {*} cell - A candidate cell value (only relation-shaped cells act).
+ * @param {*} cell - A candidate cell value (relation-shaped or bundle object).
  * @param {string} entityName - Source entity whose back-links must be repaired.
  * @param {Map<string, *>} remapByOld - old localId (string) -> new serverId.
+ * @param {WeakSet<object>} [visited]
  */
-function remapAssociationCellFk(cell, entityName, remapByOld) {
-  if (!cell || cell.pot !== 'relation' || !cell.columns || !Array.isArray(cell.items)) return;
-  const colNames = Object.keys(cell.columns);
-  const entIdx = colNames.indexOf('entity');
-  const fkIdx = colNames.indexOf('foreign_key');
-  if (entIdx < 0 || fkIdx < 0) return;
-  for (const item of cell.items) {
-    if (!Array.isArray(item)) continue;
-    if (String(item[entIdx]) !== String(entityName)) continue;
-    const newId = remapByOld.get(String(item[fkIdx]));
-    if (newId != null) item[fkIdx] = String(newId);
+function remapAssociationCellFk(cell, entityName, remapByOld, visited = new WeakSet()) {
+  if (!cell || typeof cell !== 'object') return;
+  if (visited.has(cell)) return;
+  visited.add(cell);
+  if (cell.pot === 'relation' && cell.columns && Array.isArray(cell.items)) {
+    const colNames = Object.keys(cell.columns);
+    const entIdx = colNames.indexOf('entity');
+    const fkIdx = colNames.indexOf('foreign_key');
+    if (entIdx < 0 || fkIdx < 0) return;
+    for (const item of cell.items) {
+      if (!Array.isArray(item)) continue;
+      if (String(item[entIdx]) !== String(entityName)) continue;
+      const newId = remapByOld.get(String(item[fkIdx]));
+      if (newId != null) item[fkIdx] = String(newId);
+    }
+    return;
+  }
+  if (!Array.isArray(cell)) {
+    for (const value of Object.values(cell)) {
+      if (value && typeof value === 'object') {
+        remapAssociationCellFk(value, entityName, remapByOld, visited);
+      }
+    }
   }
 }
 
 /**
- * Scans every registered relation's rows for reciprocal back-links that still
- * reference `entityName` by an old negative local id and remaps those foreign
- * keys to the assigned server id. This keeps two-way (reciprocal) associations
- * intact after the source row is saved and its local id is reassigned.
+ * Scans every registered relation's rows (both base and visible storage) for
+ * reciprocal back-links that still reference `entityName` by an old negative
+ * local id and remaps those foreign keys to the assigned server id. This keeps
+ * two-way (reciprocal) associations intact after the source row is saved and
+ * its local id is reassigned.
  *
  * @param {string} entityName - Source entity whose rows were just acked.
  * @param {Map<string, *>} remapByOld - old localId (string) -> new serverId.
  */
 function remapReciprocalForeignKeys(entityName, remapByOld) {
   for (const targetSt of relationsRegistry) {
-    if (!targetSt || !targetSt.relation || !Array.isArray(targetSt.relation.items)) continue;
-    for (const row of (targetSt.relation._baseItems || targetSt.relation.items)) {
-      if (!Array.isArray(row)) continue;
-      for (const cell of row) {
-        remapAssociationCellFk(cell, entityName, remapByOld);
+    if (!targetSt || !targetSt.relation) continue;
+    const seenRows = new Set();
+    const rowLists = [targetSt.relation._baseItems, targetSt.relation.items];
+    for (const list of rowLists) {
+      if (!Array.isArray(list)) continue;
+      for (const row of list) {
+        if (!Array.isArray(row) || seenRows.has(row)) continue;
+        seenRows.add(row);
+        for (const cell of row) {
+          remapAssociationCellFk(cell, entityName, remapByOld);
+        }
+      }
+    }
+  }
+}
+
+const ID_SELECTION_COLLECTION_KEYS = [
+  'selectedRowIds',
+  'selectedRecordIds',
+  'selectedIds',
+  'selected_row_ids',
+  'selected_record_ids',
+  'selected_ids',
+];
+
+const ID_SELECTION_SINGLE_KEYS = [
+  'highlightedRowId',
+  'selectedRowId',
+  'selectedRecordId',
+];
+
+function remapIdCollection(col, remapByOld) {
+  if (col instanceof Set) {
+    let changed = false;
+    const next = [];
+    for (const value of col) {
+      const key = value == null ? null : String(value);
+      if (key !== null && remapByOld.has(key)) {
+        changed = true;
+        next.push(remapByOld.get(key));
+      } else {
+        next.push(value);
+      }
+    }
+    if (changed) {
+      col.clear();
+      for (const value of next) col.add(value);
+    }
+    return;
+  }
+  if (Array.isArray(col)) {
+    for (let i = 0; i < col.length; i++) {
+      const value = col[i];
+      const key = value == null ? null : String(value);
+      if (key !== null && remapByOld.has(key)) {
+        col[i] = remapByOld.get(key);
       }
     }
   }
 }
 
 /**
- * Apply server acks: remap created localIds → serverIds in `state.relation.items`,
- * remove acked ops from the queue, mark acked DataPot ops, and advance the
- * baseline to reflect the now-synced state.
+ * Remaps any record-ID-based selection collections/fields on `st` without
+ * touching index-based selections such as `uiState.selectedRows` or
+ * `uiState.highlightedRow`.
+ *
+ * @param {Object} st
+ * @param {Map<string, *>} remapByOld
+ */
+function remapIdBasedSelections(st, remapByOld) {
+  if (!st || !remapByOld || remapByOld.size === 0) return;
+  const containers = [
+    st,
+    st.rel_options,
+    st.rel_options && st.rel_options.uiState,
+    st.relation && st.relation.rel_options,
+    st.relation && st.relation.rel_options && st.relation.rel_options.uiState,
+  ];
+  const seen = new Set();
+  for (const container of containers) {
+    if (!container || typeof container !== 'object' || seen.has(container)) continue;
+    seen.add(container);
+    for (const key of ID_SELECTION_COLLECTION_KEYS) {
+      if (container[key]) remapIdCollection(container[key], remapByOld);
+    }
+    for (const key of ID_SELECTION_SINGLE_KEYS) {
+      const val = container[key];
+      if (val != null && remapByOld.has(String(val))) {
+        container[key] = remapByOld.get(String(val));
+      }
+    }
+  }
+}
+
+function remapRowIdInRelation(st, idColIdx, localId, serverId) {
+  if (!st || !st.relation || idColIdx < 0) return false;
+  const target = String(localId);
+  let remapped = false;
+  const lists = [st.relation._baseItems, st.relation.items];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const row of list) {
+      if (!Array.isArray(row)) continue;
+      if (String(row[idColIdx]) === target) {
+        row[idColIdx] = serverId;
+        remapped = true;
+      }
+    }
+  }
+  return remapped;
+}
+
+function findRecordById(st, idColIdx, id) {
+  if (!st || !st.relation || idColIdx < 0 || id == null) return null;
+  const target = String(id);
+  const lists = [st.relation._baseItems, st.relation.items];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const row of list) {
+      if (!Array.isArray(row)) continue;
+      if (String(row[idColIdx]) === target) {
+        return rowToRecord(st, row);
+      }
+    }
+  }
+  return null;
+}
+
+function normalizeSentOps(relName, sentOps) {
+  if (sentOps == null) return null;
+  if (Array.isArray(sentOps)) {
+    const out = { created: [], updated: [], deleted: [] };
+    for (const op of sentOps) {
+      if (!op || typeof op !== 'object') continue;
+      const clientOpId = op.clientOpId || (op.localOpId != null ? buildClientOpId(relName, op.localOpId) : null);
+      if (op.kind === 'create') {
+        out.created.push({ clientOpId, localId: op.localId, record: cloneValue(op.record) });
+      } else if (op.kind === 'update') {
+        out.updated.push({ clientOpId, id: op.recordId != null ? op.recordId : op.id, record: cloneValue(op.record) });
+      } else if (op.kind === 'delete') {
+        out.deleted.push({ clientOpId, id: op.recordId != null ? op.recordId : op.id });
+      }
+    }
+    return out;
+  }
+  const src = (sentOps.records && typeof sentOps.records === 'object') ? sentOps.records : sentOps;
+  return {
+    created: Array.isArray(src.created) ? src.created : [],
+    updated: Array.isArray(src.updated) ? src.updated : [],
+    deleted: Array.isArray(src.deleted) ? src.deleted : [],
+  };
+}
+
+function findMatchingSentCreate(sentCreated, ack) {
+  if (!Array.isArray(sentCreated)) return null;
+  if (ack.clientOpId != null) {
+    const targetClientOpId = String(ack.clientOpId);
+    return sentCreated.find(op =>
+      op && op.clientOpId != null && String(op.clientOpId) === targetClientOpId &&
+      (ack.localId == null || String(op.localId) === String(ack.localId))
+    ) || null;
+  }
+  if (ack.localId != null) {
+    const targetLocalId = String(ack.localId);
+    return sentCreated.find(op => op && op.localId != null && String(op.localId) === targetLocalId) || null;
+  }
+  return null;
+}
+
+function findMatchingQueueCreate(relName, queue, ack) {
+  if (ack.clientOpId != null) {
+    const targetClientOpId = String(ack.clientOpId);
+    return queue.find(op =>
+      op && op.kind === 'create' &&
+      buildClientOpId(relName, op.localOpId) === targetClientOpId &&
+      (ack.localId == null || String(op.localId) === String(ack.localId))
+    ) || null;
+  }
+  if (ack.localId != null) {
+    const targetLocalId = String(ack.localId);
+    return queue.find(op => op && op.kind === 'create' && String(op.localId) === targetLocalId) || null;
+  }
+  return null;
+}
+
+function findMatchingSentById(sentList, ack) {
+  if (!Array.isArray(sentList)) return null;
+  if (ack.clientOpId != null) {
+    const targetClientOpId = String(ack.clientOpId);
+    return sentList.find(op =>
+      op && op.clientOpId != null && String(op.clientOpId) === targetClientOpId &&
+      (ack.id == null || String(op.id) === String(ack.id))
+    ) || null;
+  }
+  if (ack.id != null) {
+    const targetId = String(ack.id);
+    return sentList.find(op => op && op.id != null && String(op.id) === targetId) || null;
+  }
+  return null;
+}
+
+function findMatchingQueueById(relName, queue, kind, ack) {
+  if (ack.clientOpId != null) {
+    const targetClientOpId = String(ack.clientOpId);
+    return queue.find(op =>
+      op && op.kind === kind &&
+      buildClientOpId(relName, op.localOpId) === targetClientOpId &&
+      (ack.id == null || String(op.recordId) === String(ack.id))
+    ) || null;
+  }
+  if (ack.id != null) {
+    const targetId = String(ack.id);
+    return queue.find(op => op && op.kind === kind && String(op.recordId) === targetId) || null;
+  }
+  return null;
+}
+
+/**
+ * Apply server acks: validate status & serverId, remap created localIds →
+ * serverIds in both `_baseItems` and `items` (for both `ok` and `duplicate`),
+ * repair reciprocal back-links, manual order, and ID-based selections, remove
+ * only recognized ops from the queue, preserve errored/conflicted ops with
+ * row-identifying error messages, and advance the baseline only for actually
+ * confirmed records so subsequent local edits stay detected as pending.
  *
  * @param {string} relName
  * @param {Object} st
  * @param {{ created: [], updated: [], deleted: [] }} recordAcks
  * @param {Array} datapotAcks
  * @param {Array<number>} sentDpOpIds  client-side ids of dp ops we sent
+ * @param {Object|Array} [sentOps]     snapshot of record ops sent in this request
  */
-export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
+export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds, sentOps) {
   const store = readStore();
   const entry = getEntry(store, relName);
 
-  const idColIdx = (st.columnTypes || []).findIndex(t => t === 'id');
+  const idColIdx = (st && Array.isArray(st.columnTypes))
+    ? st.columnTypes.findIndex(t => t === 'id')
+    : -1;
+  const idColName = (idColIdx >= 0 && st && Array.isArray(st.columnNames))
+    ? st.columnNames[idColIdx]
+    : 'id';
+
+  const normalizedSent = normalizeSentOps(relName, sentOps);
+  const hasExplicitSentOps = normalizedSent !== null;
+
+  const errors = [];
+  let acceptedCount = 0;
 
   // Remap created records: localId -> serverId in live state + queue cleanup.
+  const ackedCreateOpIds = new Set();
   const ackedCreateLocalIds = new Set();
   // Map of old negative localId -> assigned serverId, used to repair reciprocal
-  // back-links on OTHER records that referenced the source row's old local id.
+  // back-links on OTHER records, manual order, and ID-based selections.
   const createIdRemap = new Map();
+  const confirmedCreates = [];
+
   for (const a of (recordAcks && recordAcks.created) || []) {
-    if (!a) continue;
-    // Both `ok` and `duplicate` mean "the server has accepted this create";
-    // either way the queued op should be removed so retries can converge.
-    ackedCreateLocalIds.add(String(a.localId));
-    if (a.status !== 'duplicate' && idColIdx >= 0 && a.serverId != null && a.serverId !== a.localId) {
-      for (const row of (st.relation._baseItems || st.relation.items || [])) {
-        if (String(row[idColIdx]) === String(a.localId)) {
-          row[idColIdx] = a.serverId;
-          break;
-        }
-      }
+    if (!a || typeof a !== 'object') continue;
+    const sentMatch = hasExplicitSentOps ? findMatchingSentCreate(normalizedSent.created, a) : null;
+    const queueMatch = findMatchingQueueCreate(relName, entry.queue, a);
+
+    if (hasExplicitSentOps && !sentMatch) continue;
+    if (!hasExplicitSentOps && a.clientOpId != null && !queueMatch) continue;
+
+    const rowLabel = a.localId != null ? a.localId : (sentMatch && sentMatch.localId != null ? sentMatch.localId : (a.clientOpId || '?'));
+    const statusOk = a.status === 'ok' || a.status === 'duplicate';
+    if (!statusOk) {
+      const reason = a.error || a.message || a.status || 'error';
+      errors.push(`create row ${rowLabel}: ${reason}`);
+      continue;
     }
-    if (a.serverId != null && a.localId != null && String(a.serverId) !== String(a.localId)) {
-      createIdRemap.set(String(a.localId), a.serverId);
+    if (!isValidServerId(a.serverId)) {
+      errors.push(`create row ${rowLabel}: invalid serverId (${String(a.serverId)})`);
+      continue;
+    }
+
+    const effectiveLocalId =
+      (sentMatch && sentMatch.localId != null) ? sentMatch.localId :
+      (queueMatch && queueMatch.localId != null) ? queueMatch.localId :
+      a.localId;
+
+    const remapped = effectiveLocalId != null
+      ? remapRowIdInRelation(st, idColIdx, effectiveLocalId, a.serverId)
+      : false;
+
+    if (effectiveLocalId != null && String(a.serverId) !== String(effectiveLocalId)) {
+      createIdRemap.set(String(effectiveLocalId), a.serverId);
+    }
+
+    if (queueMatch) {
+      ackedCreateOpIds.add(queueMatch.localOpId);
+    } else if (effectiveLocalId != null && !hasExplicitSentOps && a.clientOpId == null) {
+      ackedCreateLocalIds.add(String(effectiveLocalId));
+    }
+
+    // Only advance baseline & mark accepted when this ack actually settled a
+    // queued op or remapped a live row — making re-application of an already
+    // processed ack completely innocuous.
+    if (queueMatch || remapped) {
+      const sourceRec = (sentMatch && sentMatch.record)
+        ? cloneValue(sentMatch.record)
+        : (queueMatch && queueMatch.record)
+          ? cloneValue(queueMatch.record)
+          : findRecordById(st, idColIdx, a.serverId);
+      if (sourceRec) {
+        sourceRec[idColName] = a.serverId;
+        confirmedCreates.push({ serverId: a.serverId, record: sourceRec });
+      }
+      acceptedCount++;
     }
   }
 
-  // Repair two-way links: any reciprocal back-link whose foreign key still
-  // points at this row's old negative localId must now point at the assigned
-  // serverId, otherwise the mirrored link on the target record is broken after
-  // the source row is saved. Scan every open relation (and the source itself,
-  // for self-references) for association/pointer cells that reference this
-  // entity by the stale local id and remap them in place.
+  // Repair two-way links, manual order, and ID-based selections for both `ok`
+  // and `duplicate` create acks.
   if (createIdRemap.size > 0) {
-    const entityName = (st.relation && st.relation.name) || relName;
+    const entityName = (st && st.relation && st.relation.name) || relName;
     remapReciprocalForeignKeys(entityName, createIdRemap);
     remapManualOrderIds(st, createIdRemap);
+    remapIdBasedSelections(st, createIdRemap);
   }
 
-  const ackedUpdateIds = new Set();
+  const ackedUpdateOpIds = new Set();
+  const confirmedUpdates = [];
   for (const a of (recordAcks && recordAcks.updated) || []) {
-    if (a) ackedUpdateIds.add(String(a.id));
+    if (!a || typeof a !== 'object') continue;
+    const sentMatch = hasExplicitSentOps ? findMatchingSentById(normalizedSent.updated, a) : null;
+    const queueMatch = findMatchingQueueById(relName, entry.queue, 'update', a);
+
+    if (hasExplicitSentOps && !sentMatch) continue;
+    if (!hasExplicitSentOps && a.clientOpId != null && !queueMatch) continue;
+
+    const rowLabel = a.id != null ? a.id : (sentMatch && sentMatch.id != null ? sentMatch.id : (a.clientOpId || '?'));
+    const statusOk = a.status === 'ok' || a.status === 'ok_inserted' || a.status === 'duplicate';
+    if (!statusOk) {
+      const reason = a.error || a.message || a.status || 'error';
+      errors.push(`update row ${rowLabel}: ${reason}`);
+      continue;
+    }
+
+    if (queueMatch) {
+      ackedUpdateOpIds.add(queueMatch.localOpId);
+      const effectiveId = a.id != null ? a.id : queueMatch.recordId;
+      const sourceRec = (sentMatch && sentMatch.record)
+        ? cloneValue(sentMatch.record)
+        : (queueMatch.record ? cloneValue(queueMatch.record) : findRecordById(st, idColIdx, effectiveId));
+      if (sourceRec && effectiveId != null) {
+        sourceRec[idColName] = effectiveId;
+        confirmedUpdates.push({ id: effectiveId, record: sourceRec });
+      }
+      acceptedCount++;
+    }
   }
-  const ackedDeleteIds = new Set();
+
+  const ackedDeleteOpIds = new Set();
+  const confirmedDeletes = [];
   for (const a of (recordAcks && recordAcks.deleted) || []) {
-    if (a) ackedDeleteIds.add(String(a.id));
+    if (!a || typeof a !== 'object') continue;
+    const sentMatch = hasExplicitSentOps ? findMatchingSentById(normalizedSent.deleted, a) : null;
+    const queueMatch = findMatchingQueueById(relName, entry.queue, 'delete', a);
+
+    if (hasExplicitSentOps && !sentMatch) continue;
+    if (!hasExplicitSentOps && a.clientOpId != null && !queueMatch) continue;
+
+    const rowLabel = a.id != null ? a.id : (sentMatch && sentMatch.id != null ? sentMatch.id : (a.clientOpId || '?'));
+    const statusOk = a.status === 'ok' || a.status === 'duplicate';
+    if (!statusOk) {
+      const reason = a.error || a.message || a.status || 'error';
+      errors.push(`delete row ${rowLabel}: ${reason}`);
+      continue;
+    }
+
+    if (queueMatch) {
+      ackedDeleteOpIds.add(queueMatch.localOpId);
+      const effectiveId = a.id != null ? a.id : queueMatch.recordId;
+      if (effectiveId != null) confirmedDeletes.push(String(effectiveId));
+      acceptedCount++;
+    }
   }
 
   entry.queue = entry.queue.filter(op => {
-    if (op.kind === 'create' && ackedCreateLocalIds.has(String(op.localId))) return false;
-    if (op.kind === 'update' && ackedUpdateIds.has(String(op.recordId))) return false;
-    if (op.kind === 'delete' && ackedDeleteIds.has(String(op.recordId))) return false;
+    if (op.kind === 'create') {
+      if (ackedCreateOpIds.has(op.localOpId)) return false;
+      if (ackedCreateLocalIds.has(String(op.localId))) return false;
+      return true;
+    }
+    if (op.kind === 'update') {
+      if (ackedUpdateOpIds.has(op.localOpId)) return false;
+      return true;
+    }
+    if (op.kind === 'delete') {
+      if (ackedDeleteOpIds.has(op.localOpId)) return false;
+      return true;
+    }
     return true;
   });
 
@@ -543,8 +924,12 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
   const acked = new Set((entry.ackedDpOpIds || []).map(String));
   const ackOk = new Set();
   for (const a of datapotAcks || []) {
-    if (a && (a.status === 'ok' || a.status === 'duplicate') && a.clientId != null) {
+    if (!a || typeof a !== 'object') continue;
+    if ((a.status === 'ok' || a.status === 'duplicate') && a.clientId != null) {
       ackOk.add(String(a.clientId));
+    } else if (a.status && a.status !== 'ok' && a.status !== 'duplicate') {
+      const reason = a.error || a.message || a.status;
+      errors.push(`datapot op ${a.clientId != null ? a.clientId : '?'}: ${reason}`);
     }
   }
   for (const id of sentDpOpIds || []) {
@@ -554,17 +939,34 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
     const n = Number(s); return Number.isFinite(n) && String(n) === s ? n : s;
   });
 
-  // Advance baseline to current state (using remapped ids).
-  entry.baseline.items = (st.relation._baseItems || st.relation.items || [])
-    .map(row => rowToRecord(st, row))
-    .filter(r => !isLocalId(r.id));
+  // Advance baseline incrementally for ONLY the records confirmed by this ack
+  // batch, so any local edits made after sending the request remain detected
+  // as pending changes.
+  const baseById = new Map();
+  for (const rec of (entry.baseline.items || [])) {
+    const recId = getRecordId(st, rec);
+    if (rec && recId != null && !isLocalId(recId)) {
+      baseById.set(String(recId), rec);
+    }
+  }
+  for (const c of confirmedCreates) {
+    if (c.record && !isLocalId(c.serverId)) {
+      baseById.set(String(c.serverId), c.record);
+    }
+  }
+  for (const u of confirmedUpdates) {
+    if (u.record && u.id != null && !isLocalId(u.id)) {
+      baseById.set(String(u.id), u.record);
+    }
+  }
+  for (const delId of confirmedDeletes) {
+    baseById.delete(String(delId));
+  }
+  entry.baseline.items = Array.from(baseById.values());
   entry.baseline.established = true;
-  entry.error = null;
-  const hasServerAck =
-    ((recordAcks && Array.isArray(recordAcks.created) && recordAcks.created.length > 0) ||
-     (recordAcks && Array.isArray(recordAcks.updated) && recordAcks.updated.length > 0) ||
-     (recordAcks && Array.isArray(recordAcks.deleted) && recordAcks.deleted.length > 0) ||
-     ackOk.size > 0);
+  entry.error = errors.length > 0 ? errors.join('; ') : null;
+
+  const hasServerAck = acceptedCount > 0 || ackOk.size > 0;
   if (hasServerAck) {
     entry.lastSyncedAt = new Date().toISOString();
   }
@@ -572,7 +974,11 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
 
   writeStore(store);
   _lastSummaryByRel.delete(relName);
-  notify();
+  if (st && st.relation && !st.relation._virtual) {
+    recomputeRelation(st);
+  } else {
+    notify();
+  }
 }
 
 function rowToRecordExternal(st, row) { return rowToRecord(st, row); }

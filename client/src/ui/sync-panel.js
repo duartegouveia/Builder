@@ -192,7 +192,7 @@ function buildAccItemHtml(entry) {
 
   const errBlock = error ? `<div class="sync-error" data-testid="sync-error-${escapeHtml(relName)}">${escapeHtml(error)}</div>` : '';
 
-  const openClass = _openSections.has(relName) ? ' open' : '';
+  const openClass = (_openSections.has(relName) || Boolean(error)) ? ' open' : '';
   return `
     <div class="sync-acc-item${openClass}" data-rel="${escapeHtml(relName)}" data-testid="sync-acc-${escapeHtml(relName)}">
       <div class="sync-acc-head">
@@ -210,7 +210,7 @@ function buildAccItemHtml(entry) {
 const _openSections = new Set();
 
 function buildPanelHtml() {
-  const all = computeAllPending().filter(e => e.total > 0);
+  const all = computeAllPending().filter(e => e.total > 0 || Boolean(e.error));
   const liveNames = new Set(all.map(e => e.relName));
   for (const n of Array.from(_openSections)) {
     if (!liveNames.has(n)) _openSections.delete(n);
@@ -321,6 +321,14 @@ function buildPayload(entry) {
   };
 }
 
+function snapshotRecordOps(records) {
+  try {
+    return JSON.parse(JSON.stringify(records));
+  } catch (e) {
+    return records;
+  }
+}
+
 async function syncRelationByName(relName) {
   const all = computeAllPending();
   const entry = all.find(e => e.relName === relName);
@@ -332,6 +340,7 @@ async function syncEntry(entry) {
   const { relName, st, datapotOps } = entry;
   const payload = buildPayload(entry);
   const sentDpOpIds = (datapotOps || []).map(op => op.id);
+  const sentRecordOps = snapshotRecordOps(payload.records);
   try {
     const resp = await fetch('/api/sync/relations/' + encodeURIComponent(relName) + '/ops', {
       method: 'POST',
@@ -346,7 +355,7 @@ async function syncEntry(entry) {
     if (!data || data.ok === false) {
       throw new Error((data && data.error) || 'Sync failed');
     }
-    applyAcks(relName, st, data.recordAcks || {}, data.datapotAcks || [], sentDpOpIds);
+    applyAcks(relName, st, data.recordAcks || {}, data.datapotAcks || [], sentDpOpIds, sentRecordOps);
   } catch (err) {
     setSyncError(relName, err.message || String(err));
   }
