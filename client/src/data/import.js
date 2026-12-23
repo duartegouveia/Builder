@@ -246,7 +246,7 @@ export function parseNestedRelationCell(raw, { colName, att, rowNum } = {}) {
 }
 
 export function getIdColumnContract(st, idColIdx) {
-  if (!st || !st.relation || !st.relation.columns || idColIdx < 0) return 'string';
+  if (!st || !st.relation || !st.relation.columns || idColIdx < 0) return null;
   const colNames = Object.keys(st.relation.columns);
   const colName = colNames[idColIdx];
   const colDef = colName ? st.relation.columns[colName] : null;
@@ -256,18 +256,41 @@ export function getIdColumnContract(st, idColIdx) {
     if (explicitType === 'number' || explicitType === 'int' || explicitType === 'integer' || explicitType === 'numeric' || att.numeric === true) {
       return 'numeric';
     }
-    if (explicitType === 'string') return 'string';
-    if (Array.isArray(att.attribute_kind) && att.attribute_kind.some(k => k === 'int' || k === 'integer' || k === 'number' || k === 'float')) {
-      return 'numeric';
+    if (explicitType === 'string' || explicitType === 'text') return 'string';
+    if (Array.isArray(att.attribute_kind)) {
+      if (att.attribute_kind.some(k => k === 'int' || k === 'integer' || k === 'number')) {
+        return 'numeric';
+      }
+      if (att.attribute_kind.some(k => k === 'string' || k === 'text')) {
+        return 'string';
+      }
     }
   }
   const existing = (st.relation.items || [])
     .map(r => (Array.isArray(r) ? r[idColIdx] : null))
     .filter(v => v !== null && v !== undefined && v !== '');
-  if (existing.length > 0 && existing.every(v => typeof v === 'number' && Number.isFinite(v))) {
+  if (existing.length === 0) return null;
+  if (existing.every(v => typeof v === 'number' && Number.isSafeInteger(v))) {
     return 'numeric';
   }
-  return 'string';
+  if (existing.every(v => typeof v === 'string')) {
+    return 'string';
+  }
+  return null;
+}
+
+function normalizeIdContractChoice(choice) {
+  return (choice === 'numeric' || choice === 'string') ? choice : null;
+}
+
+function resolveIdContractForFields(st, fields, idColIdx, idContractChoice = null) {
+  const mappedIdField = fields.find(f => resolveColumnKind(f.kind) === 'id') || null;
+  const targetIdx = mappedIdField ? mappedIdField.destIdx : idColIdx;
+  const autoContract = targetIdx >= 0 ? getIdColumnContract(st, targetIdx) : null;
+  const explicitChoice = normalizeIdContractChoice(idContractChoice);
+  const effectiveContract = autoContract || explicitChoice;
+  const needsChoice = !!mappedIdField && !autoContract;
+  return { mappedIdField, autoContract, effectiveContract, needsChoice };
 }
 
 export function canonicalIdKey(val) {
@@ -277,35 +300,62 @@ export function canonicalIdKey(val) {
 }
 
 export function normalizeImportId(raw, contract, colName, rowNum) {
+  if (contract !== 'numeric' && contract !== 'string') {
+    return {
+      ok: false,
+      code: 'id_contract_required',
+      message: _tf(
+        'relation.import.id_contract_required_error',
+        { row: rowNum ?? '?', column: colName || '' },
+        'Row {row}, column "{column}": choose whether IDs should be imported as Text or Integer before importing.',
+      ),
+    };
+  }
   if (raw === null || raw === undefined) return { ok: true, value: '' };
-  const trimmed = typeof raw === 'string' ? raw.trim() : String(raw).trim();
-  if (trimmed === '') return { ok: true, value: '' };
   if (contract === 'numeric') {
-    if (!/^[+-]?\d+(\.\d+)?$/.test(trimmed)) {
+    if (typeof raw === 'number') {
+      if (!Number.isSafeInteger(raw)) {
+        return {
+          ok: false,
+          code: 'invalid_numeric_id',
+          message: _tf(
+            'relation.import.id_invalid_numeric',
+            { row: rowNum ?? '?', column: colName || '', value: String(raw) },
+            'Row {row}, column "{column}": ID "{value}" is not a valid integer for this column. Provide a safe integer without leading zeros or decimals, or leave it blank to auto-generate.',
+          ),
+        };
+      }
+      return { ok: true, value: raw === 0 ? 0 : raw };
+    }
+    const trimmed = typeof raw === 'string' ? raw.trim() : String(raw).trim();
+    if (trimmed === '') return { ok: true, value: '' };
+    if (!/^(?:0|-?[1-9]\d*)$/.test(trimmed)) {
       return {
         ok: false,
         code: 'invalid_numeric_id',
         message: _tf(
           'relation.import.id_invalid_numeric',
           { row: rowNum ?? '?', column: colName || '', value: trimmed },
-          'Row {row}, column "{column}": ID "{value}" is not a valid number for this column. Provide a numeric ID or leave it blank to auto-generate.',
+          'Row {row}, column "{column}": ID "{value}" is not a valid integer for this column. Provide a safe integer without leading zeros or decimals, or leave it blank to auto-generate.',
         ),
       };
     }
     const num = Number(trimmed);
-    if (!Number.isFinite(num)) {
+    if (!Number.isSafeInteger(num)) {
       return {
         ok: false,
         code: 'invalid_numeric_id',
         message: _tf(
           'relation.import.id_invalid_numeric',
           { row: rowNum ?? '?', column: colName || '', value: trimmed },
-          'Row {row}, column "{column}": ID "{value}" is not a valid number for this column. Provide a numeric ID or leave it blank to auto-generate.',
+          'Row {row}, column "{column}": ID "{value}" is not a valid integer for this column. Provide a safe integer without leading zeros or decimals, or leave it blank to auto-generate.',
         ),
       };
     }
     return { ok: true, value: num };
   }
+  const trimmed = typeof raw === 'string' ? raw.trim() : String(raw).trim();
+  if (trimmed === '') return { ok: true, value: '' };
   return { ok: true, value: trimmed };
 }
 
@@ -318,7 +368,7 @@ function importDraft(st) {
     relation: { ...st.relation, items: (st.relation.items || []).slice() } };
 }
 
-function prepareImportRow(draft, srcRow, fields, convertValue, join = false, rowNum = null) {
+function prepareImportRow(draft, srcRow, fields, convertValue, join = false, rowNum = null, idContract = null) {
   const payload = new Array(draft.columnNames.length).fill(join ? null : '');
   let failed;
   const cellErrors = [];
@@ -338,7 +388,7 @@ function prepareImportRow(draft, srcRow, fields, convertValue, join = false, row
         payload[destIdx] = parsedRel.value;
       } else if (type === 'id') {
         const candidate = convertValue ? convertValue(rawInput === undefined ? '' : rawInput, type) : rawInput;
-        const contract = getIdColumnContract(draft, destIdx);
+        const contract = getIdColumnContract(draft, destIdx) || normalizeIdContractChoice(idContract);
         const norm = normalizeImportId(candidate, contract, displayCol, rowNum);
         if (!norm.ok) {
           cellErrors.push({ field: destCol, message: norm.message });
@@ -409,9 +459,9 @@ function regularFields(st, mapping) {
 
 // Allocate fresh contiguous IDs for rows whose ID cell is empty, honoring the
 // ID column contract (string vs numeric) and canonical ID uniqueness.
-function assignImportIds(st, idColIdx, rows) {
+function assignImportIds(st, idColIdx, rows, idContract = null) {
   if (idColIdx < 0) return;
-  const contract = getIdColumnContract(st, idColIdx);
+  const contract = getIdColumnContract(st, idColIdx) || normalizeIdContractChoice(idContract) || 'string';
   const used = new Set();
   for (const row of (st.relation.items || [])) {
     const key = canonicalIdKey(row[idColIdx]);
@@ -446,14 +496,38 @@ function assignImportIds(st, idColIdx, rows) {
  * @param {{rows:Array<Array>}} table - Parsed table whose `rows` are imported.
  * @param {Array<{srcIdx:number, destSelect:{value:string}}>} columnMapping -
  *   Source-column → destination-column mapping (destSelect.value is the dest name).
- * @param {{convertValue?:Function, syncCounterpartAssociation?:Function}} [deps]
- *   `convertValue(value, kind)` and optional `syncCounterpartAssociation(...)` hooks.
- * @returns {{imported:number, corrected:number, warned:number, rejected:number, sampleErrors:Array, sampleWarnings:Array}}
+ * @param {{convertValue?:Function, syncCounterpartAssociation?:Function, idContract?:'string'|'numeric'}} [deps]
+ *   `convertValue(value, kind)`, optional `syncCounterpartAssociation(...)` hooks,
+ *   and explicit `idContract` when the destination ID column contract cannot be determined safely.
+ * @returns {{imported:number, corrected:number, warned:number, rejected:number, sampleErrors:Array, sampleWarnings:Array, needsIdContract?:boolean}}
  */
 export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const convertValue = deps && deps.convertValue;
   const syncCounterpartAssociation = deps && deps.syncCounterpartAssociation;
   const { fields, idColIdx } = regularFields(st, columnMapping);
+  const { mappedIdField, effectiveContract, needsChoice } = resolveIdContractForFields(
+    st,
+    fields,
+    idColIdx,
+    deps && deps.idContract,
+  );
+  if (needsChoice && !effectiveContract) {
+    const colName = mappedIdField ? columnDisplayName(st, mappedIdField.destCol) : '';
+    const msg = _tf(
+      'relation.import.id_contract_required_api',
+      { column: colName },
+      'Column "{column}": the key type (Text or Integer) cannot be determined safely from the destination. Specify the contract explicitly before importing.',
+    );
+    return {
+      imported: 0,
+      corrected: 0,
+      warned: 0,
+      rejected: Array.isArray(table?.rows) ? table.rows.length : 0,
+      sampleErrors: [{ field: mappedIdField ? mappedIdField.destCol : null, code: 'id_contract_required', message: msg }],
+      sampleWarnings: [],
+      needsIdContract: true,
+    };
+  }
   const draft = importDraft(st);
   const accepted = [];
   let imported = 0;
@@ -464,7 +538,7 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const sampleWarnings = [];
 
   table.rows.forEach((srcRow, rowIdx) => {
-    const vres = prepareImportRow(draft, srcRow, fields, convertValue, false, rowIdx + 1);
+    const vres = prepareImportRow(draft, srcRow, fields, convertValue, false, rowIdx + 1, effectiveContract);
     if (!vres.ok) {
       rejected++;
       if (sampleErrors.length < 5) sampleErrors.push(...(vres.errors || [{field:vres.column, message:vres.detail}]));
@@ -479,7 +553,7 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
     }
 
   });
-  assignImportIds(st, idColIdx, accepted);
+  assignImportIds(st, idColIdx, accepted, effectiveContract);
   accepted.forEach(newRow => {
     // Turn picked/typed counterpart ids on association columns into proper
     // association relation objects, then sync the counterpart side bidirectionally.
@@ -1039,6 +1113,7 @@ export function showImportDialog(st) {
       </div>
       <div class="import-step import-step-preview" style="display:none">
         <label class="import-label">${t('relation.import.preview_label')} · ${t('relation.import.comparison')}</label>
+        <div class="import-id-contract-wrap" style="display:none"></div>
         <div class="import-preview-table-wrap"></div>
       </div>
       <div class="import-step import-step-mapping" style="display:none">
@@ -1071,6 +1146,7 @@ export function showImportDialog(st) {
   const stepTables = dialog.querySelector('.import-step-tables');
   const tableSelect = dialog.querySelector('.import-table-select');
   const stepPreview = dialog.querySelector('.import-step-preview');
+  const idContractWrap = dialog.querySelector('.import-id-contract-wrap');
   const previewWrap = dialog.querySelector('.import-preview-table-wrap');
   const stepMapping = dialog.querySelector('.import-step-mapping');
   const mappingBody = dialog.querySelector('.import-mapping-body');
@@ -1088,6 +1164,8 @@ export function showImportDialog(st) {
   let reviewedRows = [];
   let reviewedMapping = [];
   let reviewedItems;
+  let chosenIdContract = null;
+  let reviewedIdContract = null;
   const mappingValues = () => columnMapping.map(m => m.destSelect.value);
   let readVersion = 0;
   let parsedTables = [];
@@ -1137,12 +1215,14 @@ export function showImportDialog(st) {
     reviewedRows = [];
     reviewedMapping = [];
     reviewedItems = undefined;
+    chosenIdContract = null;
+    reviewedIdContract = null;
     matchBySegment = {};
     confirmBtn.disabled = true;
-    for (const el of [stepTables, stepPreview, stepMapping, stepText, editTextBtn, confirmBtn]) {
+    for (const el of [stepTables, stepPreview, idContractWrap, stepMapping, stepText, editTextBtn, confirmBtn]) {
       el.style.display = 'none';
     }
-    for (const el of [tableSelect, previewWrap, mappingBody]) el.replaceChildren();
+    for (const el of [tableSelect, idContractWrap, previewWrap, mappingBody]) el.replaceChildren();
     textArea.value = '';
     editTextBtn.textContent = t('relation.import.edit_text_btn');
     const ext = file.name.split('.').pop().toLowerCase();
@@ -1208,6 +1288,8 @@ export function showImportDialog(st) {
     currentTable = parsedTables[idx];
     if (!currentTable) return;
 
+    chosenIdContract = null;
+    reviewedIdContract = null;
     buildMapping(currentTable);
     showPreview(currentTable);
     editTextBtn.style.display = '';
@@ -1219,16 +1301,61 @@ export function showImportDialog(st) {
     stepPreview.style.display = '';
     const join = !!_rb('isVirtualRelation')?.(st.relation);
     const { fields, idColIdx } = join ? computeJoinFields() : computeRegularFields();
+    const idContractInfo = join
+      ? { mappedIdField: null, autoContract: null, effectiveContract: null, needsChoice: false }
+      : resolveIdContractForFields(st, fields, idColIdx, chosenIdContract);
+    const { mappedIdField, effectiveContract, needsChoice } = idContractInfo;
+    const idContractBlocked = !join && needsChoice && !effectiveContract;
+
+    if (needsChoice && mappedIdField) {
+      const displayCol = columnDisplayName(st, mappedIdField.destCol);
+      idContractWrap.style.display = '';
+      idContractWrap.innerHTML = `
+        <fieldset class="import-id-contract-box${idContractBlocked ? ' import-id-contract-pending' : ''}" data-testid="import-id-contract-picker">
+          <legend class="import-id-contract-title">${escapeAttr(tf('relation.import.id_contract_title', { column: displayCol }))}</legend>
+          <p class="import-id-contract-prompt">${escapeAttr(t('relation.import.id_contract_prompt'))}</p>
+          <div class="import-id-contract-options">
+            <label class="import-id-contract-option${chosenIdContract === 'string' ? ' is-selected' : ''}">
+              <input type="radio" name="import-id-contract" value="string"${chosenIdContract === 'string' ? ' checked' : ''} data-testid="radio-import-id-contract-string">
+              <span class="import-id-contract-option-body">
+                <span class="import-id-contract-option-label">${escapeAttr(t('relation.import.id_contract_text_label'))}</span>
+                <span class="import-id-contract-option-hint">${escapeAttr(t('relation.import.id_contract_text_hint'))}</span>
+              </span>
+            </label>
+            <label class="import-id-contract-option${chosenIdContract === 'numeric' ? ' is-selected' : ''}">
+              <input type="radio" name="import-id-contract" value="numeric"${chosenIdContract === 'numeric' ? ' checked' : ''} data-testid="radio-import-id-contract-numeric">
+              <span class="import-id-contract-option-body">
+                <span class="import-id-contract-option-label">${escapeAttr(t('relation.import.id_contract_integer_label'))}</span>
+                <span class="import-id-contract-option-hint">${escapeAttr(t('relation.import.id_contract_integer_hint'))}</span>
+              </span>
+            </label>
+          </div>
+          <p class="import-id-contract-warning">${escapeAttr(t('relation.import.id_contract_json_hint'))}</p>
+          ${idContractBlocked ? `<p class="import-id-contract-required" data-testid="text-import-id-contract-required">${escapeAttr(t('relation.import.id_contract_required_notice'))}</p>` : ''}
+        </fieldset>
+      `;
+      idContractWrap.querySelectorAll('input[name="import-id-contract"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          chosenIdContract = radio.value === 'numeric' ? 'numeric' : 'string';
+          showPreview(table);
+        });
+      });
+    } else {
+      idContractWrap.style.display = 'none';
+      idContractWrap.replaceChildren();
+    }
+
     const draft = importDraft(st);
     const converted = table.rows.map((row, rowIdx) => {
-      const result = prepareImportRow(draft, row, fields, _rb('convertValue'), join, rowIdx + 1);
+      const result = prepareImportRow(draft, row, fields, _rb('convertValue'), join, rowIdx + 1, effectiveContract);
       if (result.ok && !join) draft.relation.items.push(result.payload);
       return result;
     });
-    if (!join) assignImportIds(st, idColIdx, converted.filter(r => r.ok).map(r => r.payload));
+    if (!join) assignImportIds(st, idColIdx, converted.filter(r => r.ok).map(r => r.payload), effectiveContract);
     reviewedRows = converted;
     reviewedMapping = mappingValues();
     reviewedItems = destination.items.slice();
+    reviewedIdContract = effectiveContract;
     const invalid = converted.filter(r => !r.ok).length;
     const unknown = table.headers.filter(h => !draft.columnNames.some(n => n.toLowerCase() === h.toLowerCase()));
     const mapped = new Map(fields.map(f => [f.srcIdx, f]));
@@ -1256,7 +1383,7 @@ export function showImportDialog(st) {
       html += '</tr>';
     });
     previewWrap.innerHTML = html + '</tbody></table>';
-    confirmBtn.disabled = !fields.length || !converted.length || stepText.style.display !== 'none';
+    confirmBtn.disabled = !fields.length || !converted.length || stepText.style.display !== 'none' || idContractBlocked;
     confirmBtn.textContent = `${t('relation.common.confirm')}: ${t('relation.import.confirm_btn')} → ${destinationName}`;
   }
 
@@ -1445,6 +1572,8 @@ export function showImportDialog(st) {
       }
 
       destSelect.addEventListener('change', () => {
+        chosenIdContract = null;
+        reviewedIdContract = null;
         showPreview(table);
         const selectedDest = destSelect.value;
         if (selectedDest) {
@@ -1508,6 +1637,8 @@ export function showImportDialog(st) {
         if (!edited) return;
         stepText.style.display = 'none';
         currentTable = edited;
+        chosenIdContract = null;
+        reviewedIdContract = null;
         buildMapping(currentTable);
         showPreview(currentTable);
       } catch (err) {
@@ -2453,6 +2584,8 @@ export function showImportDialog(st) {
    */
   function buildRegularFlow() {
     const { idColIdx, fields } = computeRegularFields();
+    const { effectiveContract, needsChoice } = resolveIdContractForFields(st, fields, idColIdx, chosenIdContract);
+    if (needsChoice && !effectiveContract) return null;
     const convertValue = _rb('convertValue');
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
@@ -2467,13 +2600,13 @@ export function showImportDialog(st) {
        * touching `st.relation.items`. Returns the prepared row on success.
        */
       prepareRow(srcRow, draft = importDraft(st), rowNum = null) {
-        return prepareImportRow(draft, srcRow, fields, convertValue, false, rowNum);
+        return prepareImportRow(draft, srcRow, fields, convertValue, false, rowNum, effectiveContract);
       },
       /** Commit prepared rows: assign contiguous ids and append them. */
       commit(prepared) {
         const buildRowRecord = _rb('buildRowRecord');
         const syncCounterpartAssociation = _rb('syncCounterpartAssociation');
-        assignImportIds(st, idColIdx, prepared.map(p => p.payload));
+        assignImportIds(st, idColIdx, prepared.map(p => p.payload), effectiveContract);
         let corrected = 0;
         let warned = 0;
         const records = [];
@@ -2510,12 +2643,25 @@ export function showImportDialog(st) {
   confirmBtn.addEventListener('click', () => {
     if (!currentTable || confirmBtn.disabled) return;
     if (!destinationValid()) return _rb('showToast')(t('relation.output.changed'), 'warning');
+    const isVirtual = !!(_rb('isVirtualRelation') && _rb('isVirtualRelation')(st.relation));
+    if (!isVirtual) {
+      const { idColIdx, fields } = computeRegularFields();
+      const { effectiveContract, needsChoice } = resolveIdContractForFields(st, fields, idColIdx, chosenIdContract);
+      if (needsChoice && !effectiveContract) {
+        showPreview(currentTable);
+        return;
+      }
+      if (effectiveContract !== reviewedIdContract) {
+        showPreview(currentTable);
+        return _rb('showToast')(t('relation.output.changed'), 'warning');
+      }
+    }
     if (mappingValues().some((v,i) => v !== reviewedMapping[i]) ||
         reviewedItems.length !== destination.items.length || reviewedItems.some((row,i) => row !== destination.items[i])) {
       showPreview(currentTable);
       return _rb('showToast')(t('relation.output.changed'), 'warning');
     }
-    const flow = (_rb('isVirtualRelation') && _rb('isVirtualRelation')(st.relation))
+    const flow = isVirtual
       ? buildJoinFlow()
       : buildRegularFlow();
     // buildJoinFlow returns null (after a toast) when the relation cannot import.

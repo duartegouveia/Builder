@@ -110,6 +110,12 @@ test('CSV preserves quoted headers, embedded newlines and typed values in an emp
   copy.relation.name='Cópia';
   await upload(copy,csv);
   assert.match(q('.import-confirm').textContent,/Cópia/);
+  assert.equal(q('.import-confirm').disabled,true);
+  const strRadio = q('[data-testid="radio-import-id-contract-string"]');
+  assert.ok(strRadio && !strRadio.checked);
+  strRadio.checked = true;
+  strRadio.dispatchEvent(new window.Event('change'));
+  assert.equal(q('.import-confirm').disabled,false);
   assert.match(q('.import-preview-table').textContent,/"0012" → "0012"/);
   assert.match(q('.import-preview-table').textContent,/"5" → 5/);
   assert.match(q('.import-preview-table').textContent,/"true" → true/);
@@ -118,7 +124,7 @@ test('CSV preserves quoted headers, embedded newlines and typed values in an emp
   assert.deepEqual(copy.relation.items,[before.items[2],before.items[5]]);
   assert.deepEqual(writes,['log','render']);
   copy.relation.items=[];
-  importRowsIntoRelation(copy,table,table.headers.map((value,srcIdx)=>({srcIdx,destSelect:{value}})));
+  importRowsIntoRelation(copy,table,table.headers.map((value,srcIdx)=>({srcIdx,destSelect:{value}})),{idContract:'string'});
   assert.deepEqual(copy.relation.items,items);
   assert.deepEqual(st.relation,before);
 });

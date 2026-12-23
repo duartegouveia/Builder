@@ -255,11 +255,16 @@ test('reversible CSV round-trips a 2 x 23 relation with 4 child items, null vs e
   assert.notEqual(table.rows[0][20], '[Relation]', 'reversible CSV must serialize nested relation cells as JSON');
   assert.equal(table.rows[0][13], '[Relation]', 'plain string cell containing [Relation] stays intact');
 
-  // Direct API import into an empty copy
+  // Direct API import into an empty copy requires explicit idContract
   const apiCopy = structuredClone(source);
   apiCopy.relation.items = [];
   const mapping = table.headers.map((value, srcIdx) => ({ srcIdx, destSelect: { value } }));
-  const summary = importRowsIntoRelation(apiCopy, table, mapping);
+  const blockedSummary = importRowsIntoRelation(apiCopy, table, mapping);
+  assert.equal(blockedSummary.imported, 0);
+  assert.equal(blockedSummary.needsIdContract, true);
+  assert.deepEqual(apiCopy.relation.items, []);
+
+  const summary = importRowsIntoRelation(apiCopy, table, mapping, { idContract: 'string' });
 
   assert.equal(summary.imported, 2);
   assert.equal(summary.rejected, 0);
@@ -271,11 +276,17 @@ test('reversible CSV round-trips a 2 x 23 relation with 4 child items, null vs e
   assert.equal(apiCopy.relation.items[0][12], expectedItems[0][12]);
   assert.equal(apiCopy.relation.items[0][13], '[Relation]');
 
-  // Dialog import into an empty copy
+  // Dialog import into an empty copy: confirm stays disabled until contract is chosen
   const dialogCopy = structuredClone(source);
   dialogCopy.relation.items = [];
   dialogCopy.relation.name = 'Cópia';
   await uploadCsvInDialog(dialogCopy, csv);
+  assert.equal(q('.import-confirm').disabled, true);
+  const strRadio = q('[data-testid="radio-import-id-contract-string"]');
+  assert.ok(strRadio && !strRadio.checked);
+  strRadio.checked = true;
+  strRadio.dispatchEvent(new window.Event('change'));
+  assert.equal(q('.import-confirm').disabled, false);
   assert.match(q('.import-preview-table-wrap').textContent, /invalid_rows: 0/);
   assert.deepEqual(writes, []);
   q('.import-confirm').click();
@@ -337,7 +348,7 @@ test('legacy [Relation] CSV fails before commitImport with row, column, reason a
   const apiCopy = structuredClone(source);
   apiCopy.relation.items = [];
   const mapping = table.headers.map((value, srcIdx) => ({ srcIdx, destSelect: { value } }));
-  const summary = importRowsIntoRelation(apiCopy, table, mapping);
+  const summary = importRowsIntoRelation(apiCopy, table, mapping, { idContract: 'string' });
 
   assert.equal(summary.imported, 0);
   assert.equal(summary.rejected, 2);
@@ -354,6 +365,9 @@ test('legacy [Relation] CSV fails before commitImport with row, column, reason a
   const dialogCopy = structuredClone(source);
   dialogCopy.relation.items = [];
   await uploadCsvInDialog(dialogCopy, legacyCsv);
+  const strRadio = q('[data-testid="radio-import-id-contract-string"]');
+  strRadio.checked = true;
+  strRadio.dispatchEvent(new window.Event('change'));
   assert.match(q('.import-preview-table-wrap').textContent, /Invalid rows: 2/);
   q('.import-confirm').click();
 
@@ -550,6 +564,16 @@ test('all new export mode and import diagnostic keys exist in all 6 languages (p
     'relation.import.relation_invalid_items',
     'relation.import.relation_invalid_row_width',
     'relation.import.id_invalid_numeric',
+    'relation.import.id_contract_required_error',
+    'relation.import.id_contract_required_api',
+    'relation.import.id_contract_title',
+    'relation.import.id_contract_prompt',
+    'relation.import.id_contract_text_label',
+    'relation.import.id_contract_text_hint',
+    'relation.import.id_contract_integer_label',
+    'relation.import.id_contract_integer_hint',
+    'relation.import.id_contract_json_hint',
+    'relation.import.id_contract_required_notice',
     'relation.import.id_collision',
   ];
 
@@ -564,4 +588,262 @@ test('all new export mode and import diagnostic keys exist in all 6 languages (p
       assert.ok(!rendered.includes('{row}') && !rendered.includes('{column}'), `unreplaced placeholder in ${lang}:${key}`);
     }
   }
+});
+
+// ─── 8. REG-03: ID contract hierarchy, strict validation, and preview choice ──
+
+test('getIdColumnContract respects explicit model priority, homogeneous samples, and returns null for empty/heterogeneous samples', () => {
+  const make = (idDef, items) => ({
+    relation: { name: 'R', columns: { id: idDef, name: 'string' }, items },
+    columnNames: ['id', 'name'],
+    columnTypes: ['id', 'string'],
+    columnAtts: [idDef, 'string'],
+  });
+
+  // Explicit model type always wins over existing data
+  assert.equal(getIdColumnContract(make({ attribute_kind: ['id', 'int'] }, [['1', 'a']]), 0), 'numeric');
+  assert.equal(getIdColumnContract(make({ id_type: 'integer' }, []), 0), 'numeric');
+  assert.equal(getIdColumnContract(make({ numeric: true }, [['1', 'a'], [2, 'b']]), 0), 'numeric');
+  assert.equal(getIdColumnContract(make({ id_type: 'string' }, [[1, 'a'], [2, 'b']]), 0), 'string');
+  assert.equal(getIdColumnContract(make({ attribute_kind: ['id', 'string'] }, [[1, 'a']]), 0), 'string');
+
+  // Without explicit model type: homogeneous samples resolve automatically
+  assert.equal(getIdColumnContract(make('id', [[1, 'a'], [2, 'b']]), 0), 'numeric');
+  assert.equal(getIdColumnContract(make('id', [['001', 'a'], ['A01', 'b']]), 0), 'string');
+
+  // Without explicit model type: empty or heterogeneous/unsafe samples stay undetermined (null)
+  assert.equal(getIdColumnContract(make('id', []), 0), null);
+  assert.equal(getIdColumnContract(make('id', [[1, 'a'], ['2', 'b']]), 0), null);
+  assert.equal(getIdColumnContract(make('id', [[1, 'a'], [1.5, 'b']]), 0), null);
+  assert.equal(getIdColumnContract(make('id', [[Number.MAX_SAFE_INTEGER + 1, 'a']]), 0), null);
+});
+
+test('normalizeImportId enforces strict safe integers in numeric contract and preserves verbatim strings in text contract', () => {
+  // Missing contract always fails
+  assert.equal(normalizeImportId('1', null, 'id', 1).ok, false);
+  assert.equal(normalizeImportId('', null, 'id', 1).ok, false);
+  assert.equal(normalizeImportId('1', undefined, 'id', 1).code, 'id_contract_required');
+
+  // Strict Integer contract
+  assert.deepEqual(normalizeImportId('0', 'numeric', 'id', 1), { ok: true, value: 0 });
+  assert.deepEqual(normalizeImportId('1', 'numeric', 'id', 1), { ok: true, value: 1 });
+  assert.deepEqual(normalizeImportId('-42', 'numeric', 'id', 1), { ok: true, value: -42 });
+  assert.deepEqual(normalizeImportId(String(Number.MAX_SAFE_INTEGER), 'numeric', 'id', 1), { ok: true, value: Number.MAX_SAFE_INTEGER });
+  assert.deepEqual(normalizeImportId(2, 'numeric', 'id', 1), { ok: true, value: 2 });
+
+  for (const bad of ['001', '01', '00', '-0', '-01', '+1', '1.5', '2.0', '1e3', '9007199254740992', '-9007199254740992', 'abc', 1.5, 9007199254740992, NaN]) {
+    const res = normalizeImportId(bad, 'numeric', 'id', 1);
+    assert.equal(res.ok, false, `numeric contract must reject ${JSON.stringify(bad)}`);
+    assert.equal(res.code, 'invalid_numeric_id');
+  }
+
+  // Text contract preserves leading zeros, digits and alphanumeric codes verbatim
+  assert.deepEqual(normalizeImportId('001', 'string', 'id', 1), { ok: true, value: '001' });
+  assert.deepEqual(normalizeImportId('1', 'string', 'id', 1), { ok: true, value: '1' });
+  assert.deepEqual(normalizeImportId('A01', 'string', 'id', 1), { ok: true, value: 'A01' });
+  assert.deepEqual(normalizeImportId(1, 'string', 'id', 1), { ok: true, value: '1' });
+});
+
+test('REG-03: numeric IDs 1 and 2 with 4 children (2 per record), booleans, dates and newlines require choice in empty target, cancel safely, and round-trip strictly', async (ctx) => {
+  const { writes } = setupDom(ctx);
+  await loadRealTranslations('pt');
+
+  const columns = {
+    id: 'id',
+    nome: 'string',
+    ativo: 'boolean',
+    data_registo: 'date',
+    notas: 'textarea',
+    filhos: 'relation',
+  };
+  const makeChild = (id, label) => [id, label];
+  const sourceItems = [
+    [
+      1,
+      'Primeiro',
+      true,
+      '2026-12-22',
+      'Linha 1\nLinha 2',
+      {
+        pot: 'relation',
+        guid: '',
+        name: 'filhos',
+        columns: { id: 'id', titulo: 'string' },
+        items: [makeChild(101, 'Filho A1'), makeChild(102, 'Filho A2')],
+      },
+    ],
+    [
+      2,
+      'Segundo',
+      false,
+      '2026-12-23',
+      'Nota A\nNota B',
+      {
+        pot: 'relation',
+        guid: '',
+        name: 'filhos',
+        columns: { id: 'id', titulo: 'string' },
+        items: [makeChild(201, 'Filho B1'), makeChild(202, 'Filho B2')],
+      },
+    ],
+  ];
+  const colNames = Object.keys(columns);
+  const csv = exportToCSV(sourceItems, colNames);
+  const expected = structuredClone(sourceItems);
+
+  const makeEmptyTarget = () => ({
+    relation: { pot: 'relation', name: 'Destino', columns: structuredClone(columns), items: [] },
+    columnNames: colNames.slice(),
+    columnTypes: ['id', 'string', 'boolean', 'date', 'textarea', 'relation'],
+    columnAtts: Object.values(columns),
+  });
+
+  // 1) Upload into empty destination: picker appears with no pre-selection, examples, warning, JSON recommendation; Confirm disabled
+  const target = makeEmptyTarget();
+  await uploadCsvInDialog(target, csv);
+
+  const picker = q('[data-testid="import-id-contract-picker"]');
+  assert.ok(picker, 'ID contract picker must render when destination has no safe contract');
+  const strRadio = q('[data-testid="radio-import-id-contract-string"]');
+  const numRadio = q('[data-testid="radio-import-id-contract-numeric"]');
+  assert.equal(strRadio.checked, false, 'Text option must not be pre-selected');
+  assert.equal(numRadio.checked, false, 'Integer option must not be pre-selected');
+  assert.match(picker.textContent, /001/);
+  assert.match(picker.textContent, /A01/);
+  assert.match(picker.textContent, /1\.5/);
+  assert.match(picker.textContent, /JSON/i);
+  assert.ok(q('[data-testid="text-import-id-contract-required"]'));
+  assert.equal(q('.import-confirm').disabled, true, 'Confirm must be disabled before choice');
+
+  // Even a direct click attempt while disabled must not mutate destination
+  q('.import-confirm').click();
+  assert.deepStrictEqual(target.relation.items, []);
+  assert.deepStrictEqual(writes, []);
+
+  // 2) Cancel in preview leaves destination untouched
+  q('.import-cancel').click();
+  assert.equal(q('.import-dialog'), null);
+  assert.deepStrictEqual(target.relation.items, []);
+  assert.deepStrictEqual(writes, []);
+
+  // 3) Re-upload and choose Integer -> strict equality for IDs 1 & 2, 4 children, booleans, dates, newlines
+  await uploadCsvInDialog(target, csv);
+  const numRadio2 = q('[data-testid="radio-import-id-contract-numeric"]');
+  numRadio2.checked = true;
+  numRadio2.dispatchEvent(new window.Event('change'));
+  assert.equal(q('.import-confirm').disabled, false);
+  assert.equal(q('[data-testid="text-import-id-contract-required"]'), null);
+  assert.match(q('.import-preview-table').textContent, /"1" → 1/);
+  assert.match(q('.import-preview-table').textContent, /"2" → 2/);
+
+  q('.import-confirm').click();
+  assert.deepStrictEqual(target.relation.items, expected);
+  assert.strictEqual(typeof target.relation.items[0][0], 'number');
+  assert.strictEqual(typeof target.relation.items[1][0], 'number');
+  assert.strictEqual(target.relation.items[0][5].items.length + target.relation.items[1][5].items.length, 4);
+  assert.strictEqual(target.relation.items[0][2], true);
+  assert.strictEqual(target.relation.items[1][2], false);
+  assert.strictEqual(target.relation.items[0][3], '2026-12-22');
+  assert.strictEqual(target.relation.items[0][4], 'Linha 1\nLinha 2');
+
+  // 4) Direct API also blocks without idContract and preserves strict numeric equality with idContract: 'numeric'
+  const apiTarget = makeEmptyTarget();
+  const [table] = parseCSV(csv);
+  const map = table.headers.map((value, srcIdx) => ({ srcIdx, destSelect: { value } }));
+  const blocked = importRowsIntoRelation(apiTarget, table, map);
+  assert.equal(blocked.imported, 0);
+  assert.equal(blocked.needsIdContract, true);
+  assert.deepStrictEqual(apiTarget.relation.items, []);
+
+  const okRes = importRowsIntoRelation(apiTarget, table, map, { idContract: 'numeric' });
+  assert.equal(okRes.imported, 2);
+  assert.equal(okRes.rejected, 0);
+  assert.deepStrictEqual(apiTarget.relation.items, expected);
+});
+
+test('REG-03: text vs integer contracts enforce strict rejection, verbatim text, collision blocking, and reset choice on mapping/file change', async (ctx) => {
+  setupDom(ctx);
+  await loadRealTranslations('en');
+
+  const makeEmpty = () => ({
+    relation: { pot: 'relation', name: 'Keys', columns: { id: 'id', label: 'string' }, items: [] },
+    columnNames: ['id', 'label'],
+    columnTypes: ['id', 'string'],
+    columnAtts: ['id', 'string'],
+  });
+
+  // A) Text contract preserves "001", "1", "A01" verbatim and blocks duplicate "001"
+  const stText = makeEmpty();
+  await uploadCsvInDialog(stText, 'id;label\n001;ZeroOne\n1;One\nA01;Alpha\n001;DupZeroOne\n');
+  const strRadio = q('[data-testid="radio-import-id-contract-string"]');
+  strRadio.checked = true;
+  strRadio.dispatchEvent(new window.Event('change'));
+  assert.match(q('.import-preview-table-wrap').textContent, /Invalid rows: 1/);
+  q('.import-confirm').click();
+  // Review opens for colliding row 4; confirm remaining 3 valid rows
+  assert.ok(q('[data-testid="list-import-failures"]'));
+  assert.match(q('[data-testid="list-import-failures"]').textContent, /ID collision/);
+  q('[data-testid="button-import-review-confirm"]').click();
+  assert.deepStrictEqual(stText.relation.items, [['001', 'ZeroOne'], ['1', 'One'], ['A01', 'Alpha']]);
+
+  // B) Integer contract rejects "001", "1.5", "9007199254740992" and duplicate "2"; fixing in review still enforces integer contract
+  const stInt = makeEmpty();
+  await uploadCsvInDialog(stInt, 'id;label\n2;Two\n001;LeadZero\n1.5;Frac\n9007199254740992;TooBig\n2;DupTwo\n');
+  const numRadio = q('[data-testid="radio-import-id-contract-numeric"]');
+  numRadio.checked = true;
+  numRadio.dispatchEvent(new window.Event('change'));
+  assert.match(q('.import-preview-table-wrap').textContent, /Invalid rows: 4/);
+  q('.import-confirm').click();
+  assert.equal(all('.import-results-row').length, 4);
+
+  // Fix row 2 ("001") -> "03" (still rejected as leading zero under Integer contract), then -> "3" (accepted as number 3)
+  const row2Input = q('[data-testid="row-import-failure-2"] .import-retry-input[data-field-idx="0"]');
+  row2Input.value = '03';
+  q('[data-testid="button-import-revalidate"]').click();
+  assert.equal(all('.import-results-row').length, 4, 'leading zero in review must still be rejected');
+
+  const row2InputAgain = q('[data-testid="row-import-failure-2"] .import-retry-input[data-field-idx="0"]');
+  row2InputAgain.value = '3';
+  q('[data-testid="button-import-revalidate"]').click();
+  assert.equal(all('.import-results-row').length, 3);
+
+  q('[data-testid="button-import-review-confirm"]').click();
+  assert.deepStrictEqual(stInt.relation.items, [[2, 'Two'], [3, 'LeadZero']]);
+
+  // C) Changing column mapping clears chosen contract and re-blocks confirm when ID is re-mapped
+  const stReset = makeEmpty();
+  await uploadCsvInDialog(stReset, 'id;label\n1;One\n');
+  const numRadioReset = q('[data-testid="radio-import-id-contract-numeric"]');
+  numRadioReset.checked = true;
+  numRadioReset.dispatchEvent(new window.Event('change'));
+  assert.equal(q('.import-confirm').disabled, false);
+
+  // Change mapping on second column -> resets chosenIdContract -> confirm disabled again
+  const destSelects = all('.import-mapping-dest');
+  destSelects[1].value = '';
+  destSelects[1].dispatchEvent(new window.Event('change'));
+  assert.equal(q('.import-confirm').disabled, true, 'changing mapping must clear ID contract choice');
+  assert.equal(q('[data-testid="radio-import-id-contract-numeric"]').checked, false);
+
+  // Unmap ID column completely -> picker disappears and confirm is enabled
+  destSelects[0].value = '';
+  destSelects[0].dispatchEvent(new window.Event('change'));
+  destSelects[1].value = 'label';
+  destSelects[1].dispatchEvent(new window.Event('change'));
+  assert.equal(q('[data-testid="import-id-contract-picker"]'), null);
+  assert.equal(q('.import-confirm').disabled, false);
+  q('.import-cancel').click();
+
+  // D) Homogeneous existing numeric sample skips picker automatically
+  const stHomog = {
+    relation: { pot: 'relation', name: 'Homog', columns: { id: 'id', label: 'string' }, items: [[10, 'Existing']] },
+    columnNames: ['id', 'label'],
+    columnTypes: ['id', 'string'],
+    columnAtts: ['id', 'string'],
+  };
+  await uploadCsvInDialog(stHomog, 'id;label\n11;New\n');
+  assert.equal(q('[data-testid="import-id-contract-picker"]'), null);
+  assert.equal(q('.import-confirm').disabled, false);
+  q('.import-confirm').click();
+  assert.deepStrictEqual(stHomog.relation.items, [[10, 'Existing'], [11, 'New']]);
 });
