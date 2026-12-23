@@ -1083,6 +1083,8 @@
 .column-preview.invalid { color: var(--destructive, #b42318); font-weight: 600; }
 .filter-dialog:has(.column-preview) { max-height: 85vh; overflow: auto; }
 .command-confirm .column-preview { font-size: 14px; margin: 16px; max-width: none; }
+.command-confirm .command-confirm-controls { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0; font-size: 14px; }
+.command-confirm .command-confirm-controls select { font-size: 14px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--background); color: var(--foreground); }
 .column-filter-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .column-filter-tags span { padding: 3px 8px; margin: 4px; background: var(--muted); border: 1px solid var(--border); border-radius: 10px; font-size: 12px; overflow-wrap: anywhere; }
 .column-menu .column-menu-item-inline, .filter-dialog .column-menu-item-inline { flex-wrap: wrap; }

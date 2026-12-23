@@ -89,7 +89,7 @@ export function wirePreviews(root,st,col,t) {
   };
 }
 
-export function confirmCommand(title,detail,button,onConfirm,t) {
+export function confirmCommand(title,detail,button,onConfirm,t,control) {
   const dialog = document.createElement('div');
   dialog.className = 'filter-dialog command-confirm';
   dialog.setAttribute('role','dialog');
@@ -97,7 +97,9 @@ export function confirmCommand(title,detail,button,onConfirm,t) {
   dialog.innerHTML = `<div class="filter-dialog-header"><strong></strong><button class="btn-close-dialog" aria-label="${t('relation.common.close')}">×</button></div>
     <div class="column-preview"></div><div class="filter-dialog-footer"><button class="btn btn-outline cancel">${t('relation.common.cancel')}</button><button class="btn btn-primary confirm"></button></div>`;
   dialog.querySelector('strong').textContent = title;
-  dialog.querySelector('.column-preview').textContent = detail;
+  const preview = dialog.querySelector('.column-preview');
+  preview.textContent = detail;
+  if (control) preview.before(control);
   const confirm = dialog.querySelector('.confirm');
   confirm.textContent = button;
   confirm.hidden = confirm.disabled = !onConfirm;
@@ -107,4 +109,5 @@ export function confirmCommand(title,detail,button,onConfirm,t) {
   dialog.onkeydown = e => { if (e.key === 'Escape') dialog.remove(); };
   document.body.append(dialog);
   cancel.focus();
+  return dialog;
 }

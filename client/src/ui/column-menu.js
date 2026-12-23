@@ -1156,21 +1156,52 @@ function previewRank(st,col,action) {
   const source = st.columnNames[col];
   const op = action.replace('-','_');
   const name = action === 'row-number' ? op : `${source}_${op}`;
-  const rows = rankPlan(columnSample(st,col));
+  const sample = columnSample(st,col);
   const exists = st.columnNames.includes(name);
   const labels = {'row-number':t('relation.colmenu.row_number'),rank:t('relation.colmenu.rank'),'dense-rank':t('relation.colmenu.dense_rank')};
-  const example = rows.slice(0,8);
-  const detail = [t('relation.preview.order'), `${source}: ${example.map(r=>r.value).join(', ')}`,
-    ...Object.entries(labels).map(([key,label])=>`${label}: ${example.map(r=>r[key]).join(', ')}`),
-    `∅ → ∅ (${st.relation.items.length-rows.length})`, exists ? `${t('relation.preview.replace')}: ${name}` : ''].join('\n');
   const idx = st.columnNames.indexOf(name);
   const blocked = exists && (st.columnTypes[idx] !== 'int' || getAtt(st,idx)?.editable === false || idx === col);
-  confirmCommand(`${labels[action]} → ${name}`,blocked ? detail+'\n'+t('relation.preview.conflict') : detail,
+  let descending = getSortCriteria(st).find(c => c.column === col)?.direction === 'desc';
+  let rows = rankPlan(sample,descending);
+  const buildDetail = () => {
+    const example = rows.slice(0,8);
+    const detail = [
+      t(descending ? 'relation.filter.descending' : 'relation.filter.ascending'),
+      `${source}: ${example.map(r=>r.value).join(', ')}`,
+      ...Object.entries(labels).map(([key,label])=>`${label}: ${example.map(r=>r[key]).join(', ')}`),
+      `∅ → ∅ (${st.relation.items.length-rows.length})`,
+      exists ? `${t('relation.preview.replace')}: ${name}` : ''
+    ].filter(Boolean).join('\n');
+    return blocked ? detail+'\n'+t('relation.preview.conflict') : detail;
+  };
+  const controls = document.createElement('div');
+  controls.className = 'command-confirm-controls';
+  const label = document.createElement('label');
+  label.textContent = `${t('relation.colmenu.sort')}: `;
+  const select = document.createElement('select');
+  select.className = 'rank-direction-select';
+  select.setAttribute('aria-label',t('relation.colmenu.sort'));
+  const ascOpt = document.createElement('option');
+  ascOpt.value = 'asc';
+  ascOpt.textContent = t('relation.filter.ascending');
+  const descOpt = document.createElement('option');
+  descOpt.value = 'desc';
+  descOpt.textContent = t('relation.filter.descending');
+  select.append(ascOpt,descOpt);
+  select.value = descending ? 'desc' : 'asc';
+  label.append(select);
+  controls.append(label);
+  const dialog = confirmCommand(`${labels[action]} → ${name}`,buildDetail(),
     t(exists ? 'relation.preview.replace' : 'relation.common.confirm'),blocked ? null : () => {
       writeIntegers(st,col,name,new Map(rows.map(r=>[r.idx,r[action]])));
-      logOperation(st,{ op, column:source, column_created:name });
+      logOperation(st,{ op, column:source, column_created:name, descending });
       renderTable(st);
-    },t);
+    },t,controls);
+  select.onchange = () => {
+    descending = select.value === 'desc';
+    rows = rankPlan(sample,descending);
+    dialog.querySelector('.column-preview').textContent = buildDetail();
+  };
 }
 
 export function applyBinning(colIdx, numBins, method, st = state) {

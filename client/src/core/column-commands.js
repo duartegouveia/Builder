@@ -62,9 +62,9 @@ export function outlierPlan(rows, method, multiplier, mode) {
   return { low, high, selected, params: { method, multiplier, mode } };
 }
 
-export function rankPlan(rows) {
+export function rankPlan(rows, descending = false) {
   let rank = 0, dense = 0;
-  return ordered(rows).map((row,i,all) => {
+  return ordered(rows, descending).map((row,i,all) => {
     if (!i || compareValues(row.value,all[i-1].value,row.type) !== 0) {
       rank = i+1;
       dense++;

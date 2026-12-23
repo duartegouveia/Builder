@@ -8,10 +8,10 @@ globalThis.window = dom.window;
 globalThis.document = window.document;
 globalThis.requestAnimationFrame = fn => fn();
 await import('../client/src/relation-translations.js');
-const {createRelationState,getFilters,setFilters,getSortedIndices,getFormatting,setFormatting,setSelectedColumns} = await import('../client/src/core/state.js');
+const {createRelationState,getFilters,setFilters,getSortedIndices,setSortCriteria,getFormatting,setFormatting,setSelectedColumns} = await import('../client/src/core/state.js');
 const {applyFilters} = await import('../client/src/core/filtering.js');
 const {applySorting} = await import('../client/src/core/sorting.js');
-const {positionPlan,outlierPlan,columnSample,binPlan} = await import('../client/src/core/column-commands.js');
+const {positionPlan,outlierPlan,columnSample,binPlan,rankPlan} = await import('../client/src/core/column-commands.js');
 const {showColumnMenu,setColumnMenuDeps,openFilterDialogForColumn,applyActiveFilterColor,applyColorScale} = await import('../client/src/ui/column-menu.js');
 const {matchesFormattingCondition,snapshotEntry} = await import('../client/src/core/conditional-format.js');
 const {evaluateSpreadsheet,setSpreadsheetEngineDeps,buildAddressModel} = await import('../client/src/core/spreadsheet-engine.js');
@@ -113,6 +113,81 @@ test('rank preview and overwrite require confirmation; close and cancel do not l
     st.relation.items[0][3]=100;open(st);click(action);
     assert.match($('.confirm').textContent,/Substituir/);$('.btn-close-dialog').click();
     assert.equal(st.relation.items[0][3],100);assert.equal(st.relation.log.length,1);
+  }
+});
+
+test('rankPlan supports descending and ascending ties with stable original-index order',()=>{
+  const descRows = [10,10,8].map((value,idx)=>({value,idx,type:'int'}));
+  const descPlan = rankPlan(descRows,true);
+  assert.deepEqual(descPlan.map(r=>r.idx),[0,1,2]);
+  assert.deepEqual(descPlan.map(r=>r['row-number']),[1,2,3]);
+  assert.deepEqual(descPlan.map(r=>r.rank),[1,1,3]);
+  assert.deepEqual(descPlan.map(r=>r['dense-rank']),[1,1,2]);
+
+  const shuffled = [8,10,10].map((value,idx)=>({value,idx,type:'int'}));
+  const descShuffled = rankPlan(shuffled,true);
+  assert.deepEqual(descShuffled.map(r=>r.idx),[1,2,0]);
+  assert.deepEqual(descShuffled.map(r=>r['row-number']),[1,2,3]);
+  assert.deepEqual(descShuffled.map(r=>r.rank),[1,1,3]);
+  assert.deepEqual(descShuffled.map(r=>r['dense-rank']),[1,1,2]);
+
+  const ascPlan = rankPlan(shuffled);
+  assert.deepEqual(ascPlan.map(r=>r.idx),[0,1,2]);
+  assert.deepEqual(ascPlan.map(r=>r['row-number']),[1,2,3]);
+  assert.deepEqual(ascPlan.map(r=>r.rank),[1,2,2]);
+  assert.deepEqual(ascPlan.map(r=>r['dense-rank']),[1,2,2]);
+});
+
+test('rank dialog initializes direction from column sort, updates preview live, preserves nulls and table order, and cancels cleanly',()=>{
+  const makeFixture = () => {
+    const st = fixture();
+    st.relation.items = [8,10,null,10].map((v,i)=>[i+1,v,`g${i}`]);
+    applyFilters(st);
+    applySorting(st);
+    return st;
+  };
+
+  for (const [action, expectedDesc] of [
+    ['row-number', [3, 1, null, 2]],
+    ['rank', [3, 1, null, 1]],
+    ['dense-rank', [2, 1, null, 1]]
+  ]) {
+    const st = makeFixture();
+    const orderBefore = [...getSortedIndices(st)];
+    const itemsBefore = st.relation.items.map(r => r[0]);
+
+    open(st); click(action);
+    const select = $('.rank-direction-select');
+    assert.equal(select.value, 'asc');
+    assert.ok($('.column-preview').textContent.includes('8, 10, 10'));
+    assert.ok($('.column-preview').textContent.includes('1, 2, 2'));
+
+    select.value = 'desc';
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.ok($('.column-preview').textContent.includes('10, 10, 8'));
+    assert.ok($('.column-preview').textContent.includes('1, 1, 3'));
+    assert.ok($('.column-preview').textContent.includes('1, 1, 2'));
+
+    // Cancel after toggling direction: no columns added, no log entries
+    $('.cancel').click();
+    assert.equal(st.columnNames.length, 3);
+    assert.equal(st.relation.log, undefined);
+    assert.deepEqual(getSortedIndices(st), orderBefore);
+
+    // Pre-selected descending when active column sort is desc
+    setSortCriteria(st, [{ column: 1, direction: 'desc' }]);
+    applySorting(st);
+    const sortedBeforeConfirm = [...getSortedIndices(st)];
+
+    open(st); click(action);
+    assert.equal($('.rank-direction-select').value, 'desc');
+    assert.ok($('.column-preview').textContent.includes('10, 10, 8'));
+    $('.confirm').click();
+
+    assert.deepEqual(st.relation.items.map(r => r[3]), expectedDesc);
+    assert.deepEqual(st.relation.items.map(r => r[0]), itemsBefore);
+    assert.deepEqual(getSortedIndices(st), sortedBeforeConfirm);
+    assert.equal(st.relation.log.length, 1);
   }
 });
 
