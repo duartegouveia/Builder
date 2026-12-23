@@ -14,6 +14,10 @@
   var enginePromise = null;
 
   function ensureEngine() {
+    if (!calEngine && typeof window !== 'undefined' && window.CalendarEngine) {
+      calEngine = window.CalendarEngine;
+      engineReady = true;
+    }
     if (engineReady) return Promise.resolve();
     if (enginePromise) return enginePromise;
     enginePromise = import('./calendar-engine.js').then(function (mod) {
@@ -73,8 +77,11 @@
       case 'french_republican':
         if (month <= 12) return 30;
         return calEngine.isFrenchRepublicanLeapYear(year) ? 6 : 5;
-      case 'japanese':
       case 'chinese':
+        return calEngine.chineseDaysInMonth
+          ? calEngine.chineseDaysInMonth(year, month)
+          : calEngine.gregorianDaysInMonth(year - 2697, month);
+      case 'japanese':
       case 'rumi':
       case 'gregorian_swatchbeats':
         return calEngine.gregorianDaysInMonth(year, month);
@@ -307,8 +314,25 @@
     return wrap;
   }
 
+  function calToJdnSafe(cal, year, month, day) {
+    if (!calEngine) return null;
+    try {
+      if (cal === 'japanese') {
+        return calEngine.gregorianToJDN(year, month, day);
+      }
+      var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: day });
+      return Number.isFinite(jdn) ? jdn : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function createAgendaView(container, options) {
     options = options || {};
+    if (options.calendarEngine) {
+      calEngine = options.calendarEngine;
+      engineReady = true;
+    }
     var todayCal = { year: TODAY_YEAR, month: TODAY_MONTH, day: TODAY_DAY };
     var initialCal = options.calendarType || localStorage.getItem('agenda_calendar_type') || 'gregorian';
 
@@ -318,6 +342,7 @@
       year: options.year || todayCal.year,
       month: options.month != null ? options.month + 1 : todayCal.month,
       day: options.day || todayCal.day,
+      jdn: null,
       dateSets: options.dateSets || [],
       locale: options.locale || 'en'
     };
@@ -336,13 +361,29 @@
     var initialized = false;
     var selectedGregorianKey = null;
 
+    function syncStateJdn() {
+      var jdn = calToJdnSafe(state.calendarType, state.year, state.month, state.day);
+      if (jdn !== null) state.jdn = jdn;
+    }
+
     function initCalState() {
-      if (state.calendarType !== 'gregorian' && engineReady) {
-        var tc = gregorianToCal(state.calendarType, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
+      if (engineReady) {
         if (!initialized) {
-          state.year = tc.year;
-          state.month = tc.month;
-          state.day = tc.day;
+          if (state.calendarType !== 'gregorian') {
+            var baseGYear = options.year || TODAY_YEAR;
+            var baseGMonth = options.month != null ? options.month + 1 : TODAY_MONTH;
+            var baseGDay = options.day || TODAY_DAY;
+            var baseJdn = calEngine.gregorianToJDN(baseGYear, baseGMonth, baseGDay);
+            state.jdn = baseJdn;
+            var tc = jdnToCalSafe(state.calendarType, baseJdn);
+            state.year = tc.year;
+            state.month = tc.month;
+            state.day = tc.day;
+          } else {
+            syncStateJdn();
+          }
+        } else if (state.jdn === null) {
+          syncStateJdn();
         }
       }
       initialized = true;
@@ -360,6 +401,7 @@
       state.year = tc.year;
       state.month = tc.month;
       state.day = tc.day;
+      syncStateJdn();
       // Explicitly preserves state.viewMode (scale)
       notify(); render();
     }
@@ -367,7 +409,13 @@
     function goPrev() {
       var cal = state.calendarType;
       switch (state.viewMode) {
-        case 'year_grid': case 'year_rows': state.year--; break;
+        case 'year_grid': case 'year_rows':
+          state.year--;
+          var prevMaxM = getCalMonthsInYear(cal, state.year);
+          if (state.month > prevMaxM) state.month = prevMaxM;
+          var prevMaxYD = getCalDaysInMonth(cal, state.year, state.month);
+          if (state.day > prevMaxYD) state.day = Math.max(1, prevMaxYD);
+          break;
         case 'month':
           state.month--;
           if (state.month < 1) {
@@ -388,13 +436,20 @@
           state.year = r2.year; state.month = r2.month; state.day = r2.day;
           break;
       }
+      syncStateJdn();
       notify(); render();
     }
 
     function goNext() {
       var cal = state.calendarType;
       switch (state.viewMode) {
-        case 'year_grid': case 'year_rows': state.year++; break;
+        case 'year_grid': case 'year_rows':
+          state.year++;
+          var nextMaxM = getCalMonthsInYear(cal, state.year);
+          if (state.month > nextMaxM) state.month = nextMaxM;
+          var nextMaxYD = getCalDaysInMonth(cal, state.year, state.month);
+          if (state.day > nextMaxYD) state.day = Math.max(1, nextMaxYD);
+          break;
         case 'month':
           state.month++;
           var maxM = getCalMonthsInYear(cal, state.year);
@@ -412,6 +467,7 @@
           state.year = r2.year; state.month = r2.month; state.day = r2.day;
           break;
       }
+      syncStateJdn();
       notify(); render();
     }
 
@@ -432,6 +488,7 @@
             if (state.month > numMonths) state.month = numMonths;
             var dim = getCalDaysInMonth(cal, state.year, state.month);
             if (state.day > dim) state.day = Math.max(1, dim);
+            syncStateJdn();
           }
           notify(); render();
         };
@@ -464,6 +521,7 @@
           state.month = v;
           var dim = getCalDaysInMonth(cal, state.year, state.month);
           if (state.day > dim) state.day = dim;
+          syncStateJdn();
           notify(); render();
         };
         select.onchange = commit;
@@ -488,6 +546,7 @@
           var v = parseInt(input.value);
           if (!isNaN(v) && v >= 1 && v <= maxDay) {
             state.day = v;
+            syncStateJdn();
           }
           notify(); render();
         };
@@ -585,13 +644,24 @@
     function switchCalendar(newCal) {
       var oldCal = state.calendarType;
       if (newCal === oldCal) return;
-      var gDate = calToGregorian(oldCal, state.year, state.month, state.day);
+      var jdn = (typeof state.jdn === 'number' && Number.isFinite(state.jdn))
+        ? state.jdn
+        : calToJdnSafe(oldCal, state.year, state.month, state.day);
       state.calendarType = newCal;
       localStorage.setItem('agenda_calendar_type', newCal);
-      var newDate = gregorianToCal(newCal, gDate.year, gDate.month, gDate.day);
-      state.year = newDate.year;
-      state.month = newDate.month;
-      state.day = newDate.day;
+      if (jdn !== null && calEngine) {
+        state.jdn = jdn;
+        var newDate = jdnToCalSafe(newCal, jdn);
+        state.year = newDate.year;
+        state.month = newDate.month;
+        state.day = newDate.day;
+      } else {
+        var gDate = calToGregorian(oldCal, state.year, state.month, state.day);
+        var fallbackDate = gregorianToCal(newCal, gDate.year, gDate.month, gDate.day);
+        state.year = fallbackDate.year;
+        state.month = fallbackDate.month;
+        state.day = fallbackDate.day;
+      }
       notify(); render();
     }
 
@@ -651,6 +721,7 @@
       cell.setAttribute('data-gregorian-key', gKeyForCell);
       var activate = function () {
         state.day = d; state.month = m; state.year = y;
+        syncStateJdn();
         selectedGregorianKey = gKeyForCell;
         container.querySelectorAll('.rel-agenda-cell.rel-agenda-selected').forEach(function (c) {
           c.classList.remove('rel-agenda-selected');
@@ -688,7 +759,13 @@
       var box = el('div', 'rel-agenda-mini-month');
       var hdr = el('div', 'rel-agenda-mini-title');
       hdr.textContent = getCalMonthName(cal, m, state.locale, 'short');
-      hdr.onclick = function () { state.month = m; state.year = y; setView('month'); };
+      hdr.onclick = function () {
+        state.month = m; state.year = y;
+        var maxD = getCalDaysInMonth(cal, state.year, state.month);
+        if (state.day > maxD) state.day = Math.max(1, maxD);
+        syncStateJdn();
+        setView('month');
+      };
       box.appendChild(hdr);
       var grid = el('div', 'rel-agenda-mini-grid');
       for (var w = 0; w < 7; w++) {
@@ -738,7 +815,15 @@
         var row = el('div', 'rel-agenda-row');
         var label = el('span', 'rel-agenda-row-label');
         label.textContent = getCalMonthName(cal, m, state.locale, 'short');
-        label.onclick = (function (mm) { return function () { state.month = mm; setView('month'); }; })(m);
+        label.onclick = (function (mm) {
+          return function () {
+            state.month = mm;
+            var maxD = getCalDaysInMonth(cal, state.year, state.month);
+            if (state.day > maxD) state.day = Math.max(1, maxD);
+            syncStateJdn();
+            setView('month');
+          };
+        })(m);
         row.appendChild(label);
         var fdow_m = getCalFirstDow(cal, state.year, m);
         for (var e = 0; e < fdow_m; e++) row.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty rel-agenda-row-cell'));
@@ -1009,6 +1094,7 @@
       setViewMode: function (m) { setView(m); },
       setDate: function (y, m, d) {
         state.year = y; state.month = m + 1; state.day = d;
+        syncStateJdn();
         notify(); render();
       },
       clearSelectedDay: function () {
@@ -1023,6 +1109,7 @@
       getState: function () {
         return {
           year: state.year, month: state.month - 1, day: state.day,
+          jdn: state.jdn,
           viewMode: state.viewMode, calendarType: state.calendarType
         };
       }

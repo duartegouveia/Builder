@@ -91,19 +91,27 @@ const CALENDAR_DEFINITIONS = {
   },
   chinese: {
     name: 'chinese',
-    title: { pt: 'Chinês', en: 'Chinese', es: 'Chino', fr: 'Chinois', it: 'Cinese', de: 'Chinesisch' },
+    title: {
+      pt: 'Chinês (aproximação)',
+      en: 'Chinese (approximation)',
+      es: 'Chino (aproximación)',
+      fr: 'Chinois (approximation)',
+      it: 'Cinese (approssimazione)',
+      de: 'Chinesisch (Näherung)'
+    },
     active: true,
-    type: 'lunisolar',
+    type: 'solar_approximation',
+    approximate: true,
     rest_days: [0, 6],
     units: ['cycle','year','month','day','timezone','hour','minute','second','millisecond'],
     exclude_units: [],
     min_unit: 'day',
     max_unit: 'year',
-    has_leap_month: true,
+    has_leap_month: false,
     zodiac: true,
     sexagenary_cycle: true,
     months_per_year: 12,
-    days_per_month_range: [29, 30],
+    days_per_month_range: [28, 31],
     heavenly_stems: {
       zh: ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'],
       en: ['Jiǎ','Yǐ','Bǐng','Dīng','Wù','Jǐ','Gēng','Xīn','Rén','Guǐ']
@@ -720,30 +728,54 @@ function jdnToFrenchRepublican(jdn) {
 }
 
 /**
+ * Number of days in a month for the Chinese calendar approximation.
+ * Maps the Chinese approximate year to the corresponding Gregorian year (`year - 2697`).
+ * @param {number} year - The Chinese approximate year.
+ * @param {number} month - The month (1-12).
+ * @returns {number} Number of days in the corresponding Gregorian month (28-31).
+ */
+function chineseDaysInMonth(year, month) {
+  return gregorianDaysInMonth(year - 2697, month);
+}
+
+/**
  * Approximate conversion of a Chinese calendar date to Julian Day Number.
  * Uses a simple offset (2697 years) from the Gregorian calendar. This is NOT
- * an accurate lunisolar conversion — it is a rough approximation only.
- * @param {number} year - The Chinese year (in the continuous counting system).
+ * an accurate lunisolar conversion — it is a Gregorian-aligned approximation only.
+ * Explicitly rejects inputs that the approximation cannot represent (non-integer
+ * components, month outside 1-12, day outside the corresponding Gregorian month's
+ * bounds, or leap months with `leap_month: true`) instead of silently clamping.
+ * @param {number} year - The Chinese approximate year (Gregorian year + 2697).
  * @param {number} month - The month (1-12).
- * @param {number} day - The day of the month.
- * @returns {number} The approximate Julian Day Number.
- * @issue Clamps month to 12 and day to 28 to avoid invalid Gregorian dates,
- *   but this loses precision. The Chinese calendar has months of 29-30 days and
- *   leap months that cannot be accurately mapped with this simple offset approach.
+ * @param {number} day - The day of the month (1..gregorianDaysInMonth(year - 2697, month)).
+ * @param {boolean} [leapMonth=false] - Leap month flag (unsupported in approximation).
+ * @returns {number} The Julian Day Number.
+ * @throws {RangeError} When the input cannot be represented by the approximation.
  */
-function chineseApproxToJDN(year, month, day) {
+function chineseApproxToJDN(year, month, day, leapMonth = false) {
+  if (leapMonth) {
+    throw new RangeError('Chinese calendar approximation does not support leap months (leap_month: true).');
+  }
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    throw new RangeError(`Chinese calendar approximation requires integer year, month, and day (got year=${year}, month=${month}, day=${day}).`);
+  }
+  if (month < 1 || month > 12) {
+    throw new RangeError(`Invalid month ${month} for Chinese calendar approximation (must be 1-12).`);
+  }
   const gYear = year - 2697;
-  return gregorianToJDN(gYear, Math.min(month, 12), Math.min(day, 28));
+  const maxDay = gregorianDaysInMonth(gYear, month);
+  if (day < 1 || day > maxDay) {
+    throw new RangeError(`Invalid day ${day} for Chinese calendar approximation ${year}-${month} (valid range 1-${maxDay}).`);
+  }
+  return gregorianToJDN(gYear, month, day);
 }
 
 /**
  * Approximate conversion of a Julian Day Number to a Chinese calendar date.
- * Inverse of chineseApproxToJDN. Always sets leap_month to false.
+ * Exact inverse of chineseApproxToJDN. Always sets leap_month to false.
  * @param {number} jdn - The Julian Day Number.
  * @returns {{ year: number, month: number, day: number, leap_month: boolean }}
  *   Approximate Chinese date components.
- * @issue This is a rough approximation. Actual Chinese calendar month boundaries
- *   depend on astronomical new moon calculations that are not implemented here.
  */
 function jdnToChineseApprox(jdn) {
   const g = jdnToGregorian(jdn);
@@ -1035,7 +1067,7 @@ function calendarToJDN(calendarName, components) {
     case 'french_republican':
       return frenchRepublicanToJDN(components.year, components.month, components.day);
     case 'chinese':
-      return chineseApproxToJDN(components.year, components.month, components.day);
+      return chineseApproxToJDN(components.year, components.month, components.day, components.leap_month);
     case 'japanese':
       return japaneseToJDN(components.era, components.year, components.month, components.day);
     case 'persian':
@@ -1362,6 +1394,29 @@ function validateDateComponents(calendarName, components, lang) {
         errors.push(tf('calendar.invalid_day', { max: maxDay, month, year }));
       }
     }
+  } else if (calendarName === 'chinese') {
+    const { year, month, day, leap_month } = components;
+    if (leap_month) {
+      errors.push(t('calendar.chinese_leap_month_unsupported'));
+    }
+    if (year !== undefined && !Number.isInteger(year)) {
+      errors.push(t('calendar.invalid_year'));
+    }
+    if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) {
+      errors.push(tf('calendar.invalid_month', { min: 1, max: 12 }));
+    }
+    if (year !== undefined && month !== undefined && day !== undefined && Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12) {
+      const gYear = year - 2697;
+      const maxDay = gregorianDaysInMonth(gYear, month);
+      if (!Number.isInteger(day) || day < 1 || day > maxDay) {
+        errors.push(tf('calendar.invalid_day', { max: maxDay, month, year }));
+      }
+      if (month === 2 && day === 29 && !isGregorianLeapYear(gYear)) {
+        errors.push(tf('calendar.not_leap_year', { year }));
+      }
+    } else if (day !== undefined && !Number.isInteger(day)) {
+      errors.push(tf('calendar.invalid_day', { max: 31, month: month ?? '?', year: year ?? '?' }));
+    }
   }
 
   if (components.hours !== undefined) {
@@ -1404,6 +1459,22 @@ function validateDateComponents(calendarName, components, lang) {
 }
 
 const CALENDAR_VALIDATION_MESSAGES = {
+  'calendar.invalid_year': {
+    pt: 'Ano inválido (deve ser um número inteiro).',
+    en: 'Invalid year (must be an integer).',
+    es: 'Año inválido (debe ser un número entero).',
+    fr: 'Année invalide (doit être un entier).',
+    it: 'Anno non valido (deve essere un numero intero).',
+    de: 'Ungültiges Jahr (muss eine ganze Zahl sein).'
+  },
+  'calendar.chinese_leap_month_unsupported': {
+    pt: 'A aproximação do calendário chinês não suporta meses intercalares.',
+    en: 'The Chinese calendar approximation does not support leap months.',
+    es: 'La aproximación del calendario chino no admite meses intercalares.',
+    fr: 'L\'approximation du calendrier chinois ne prend pas en charge les mois intercalaires.',
+    it: 'L\'approssimazione del calendario cinese non supporta i mesi intercalari.',
+    de: 'Die Näherung für den chinesischen Kalender unterstützt keine Schaltmonate.'
+  },
   'calendar.invalid_month': {
     pt: 'Mês inválido (deve ser entre {min} e {max}).',
     en: 'Invalid month (must be between {min} and {max}).',
@@ -1701,12 +1772,12 @@ const CALENDAR_DESCRIPTIONS = {
     de: 'Gregorianischer Kalender mit Swatch Internet Time System. Der Tag wird in 1000 .beats unterteilt (1 Beat = 86,4 Sekunden). Basiert auf UTC+1.'
   },
   chinese: {
-    pt: 'Calendário lunissolar. Meses de 29-30 dias baseados no ciclo lunar. Mês intercalar adicionado ~cada 3 anos. Ciclo sexagenário de 60 anos (10 Troncos Celestiais × 12 Ramos Terrestres). 12 animais do zodíaco.',
-    en: 'Lunisolar calendar. Months of 29-30 days based on the lunar cycle. Leap month added ~every 3 years. 60-year sexagenary cycle (10 Heavenly Stems × 12 Earthly Branches). 12 zodiac animals.',
-    es: 'Calendario lunisolar. Meses de 29-30 días basados en el ciclo lunar. Mes intercalar añadido ~cada 3 años. Ciclo sexagenario de 60 años. 12 animales del zodíaco.',
-    fr: 'Calendrier luni-solaire. Mois de 29-30 jours basés sur le cycle lunaire. Mois intercalaire ajouté ~tous les 3 ans. Cycle sexagésimal de 60 ans. 12 animaux du zodiaque.',
-    it: 'Calendario lunisolare. Mesi di 29-30 giorni basati sul ciclo lunare. Mese intercalare aggiunto ~ogni 3 anni. Ciclo sessagenario di 60 anni. 12 animali dello zodiaco.',
-    de: 'Lunisolarer Kalender. Monate von 29-30 Tagen basierend auf dem Mondzyklus. Schaltmonat ~alle 3 Jahre. 60-jähriger Sexagesimalzyklus. 12 Tierkreiszeichen.'
+    pt: 'Aproximação baseada no calendário gregoriano (+2697 anos). Não implementa cálculo astronómico lunissolar nem meses intercalares; segue os 12 meses e limites de dias gregorianos (28–31 dias). Inclui referências ao ciclo sexagenário e aos 12 animais do zodíaco.',
+    en: 'Approximation based on the Gregorian calendar (+2697 years). Does not implement astronomical lunisolar calculations or leap months; follows Gregorian 12-month lengths (28–31 days). Includes references to the 60-year sexagenary cycle and 12 zodiac animals.',
+    es: 'Aproximación basada en el calendario gregoriano (+2697 años). No implementa cálculo astronómico lunisolar ni meses intercalares; sigue los 12 meses y límites de días gregorianos (28–31 días). Incluye referencias al ciclo sexagenario y los 12 animales del zodíaco.',
+    fr: 'Approximation basée sur le calendrier grégorien (+2697 ans). N\'implémente pas de calcul astronomique luni-solaire ni de mois intercalaires ; suit les 12 mois et longueurs de jours grégoriens (28–31 jours). Inclut des références au cycle sexagésimal et aux 12 animaux du zodiaque.',
+    it: 'Approssimazione basata sul calendario gregoriano (+2697 anni). Non implementa calcoli astronomici lunisolari né mesi intercalari; segue i 12 mesi e la durata dei giorni gregoriani (28–31 giorni). Include riferimenti al ciclo sessagenario e ai 12 animali dello zodiaco.',
+    de: 'Näherung auf Basis des gregorianischen Kalenders (+2697 Jahre). Implementiert keine astronomische lunisolare Berechnung und keine Schaltmonate; folgt den 12 gregorianischen Monaten (28–31 Tage). Enthält Verweise auf den 60-jährigen Sexagesimalzyklus und die 12 Tierkreiszeichen.'
   },
   japanese: {
     pt: 'Calendário gregoriano com eras imperiais. Cada era muda com um novo imperador (atual: Reiwa, desde 2019). Conta os anos a partir do início de cada era.',
@@ -1807,6 +1878,7 @@ export {
   isFrenchRepublicanLeapYear,
   frenchRepublicanToJDN,
   jdnToFrenchRepublican,
+  chineseDaysInMonth,
   chineseApproxToJDN,
   jdnToChineseApprox,
   getJapaneseEra,

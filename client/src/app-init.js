@@ -936,7 +936,7 @@ export function init() {
         },
         "chinese": {
           "attribute_kind": ["date"],
-          "name": { "pt": "Chinês", "en": "Chinese" },
+          "name": { "pt": "Chinês (aproximação)", "en": "Chinese (approximation)" },
           "date": { "calendar_s": [{ "calendar": "chinese", "min_unit": "day", "max_unit": "year" }] }
         },
         "japanese": {

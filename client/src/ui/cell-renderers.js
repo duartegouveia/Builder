@@ -1,5 +1,5 @@
 import { isTemplateMode } from '../core/templates.js';
-import { CALENDAR_DEFINITIONS, gregorianToJDN, jdnToGregorian, weekdayFromJDN, calendarToJDN, jdnToCalendar, getCalendarUnitRange } from '../calendar-engine.js';
+import { CALENDAR_DEFINITIONS, gregorianToJDN, jdnToGregorian, gregorianDaysInMonth, chineseDaysInMonth, weekdayFromJDN, calendarToJDN, jdnToCalendar } from '../calendar-engine.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, getNextAssociationId, getAssociationForeignKey, getAssociationEntity } from '../core/associations.js';
 import { getPointerConfig } from '../core/pointers.js';
 import { relationInstances } from '../core/state.js';
@@ -686,9 +686,19 @@ export function numericToGregorianDisplay(numeric) {
  * @param {Object} components - Date/time components {year, month, day, hour, minute, second, ...}.
  * @returns {number|null} Numeric JDN-based value, or null if JDN conversion fails.
  */
+function safeCalendarToJDN(calendarId, components) {
+  if (!components) return null;
+  try {
+    const jdn = calendarToJDN(calendarId, components);
+    return Number.isFinite(jdn) ? jdn : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export function componentsToNumeric(calendarId, components) {
   if (!components) return null;
-  const jdn = calendarToJDN(calendarId, components);
+  const jdn = safeCalendarToJDN(calendarId, components);
   if (jdn === null) return null;
   const h = components.hour || components.decimal_hour || 0;
   const m = components.minute || components.decimal_minute || 0;
@@ -721,6 +731,34 @@ export function componentsToNumeric(calendarId, components) {
  * @param {Function} onComponentChange - Callback invoked with updated components on change.
  * @returns {HTMLElement} The calendar panel DOM element.
  */
+function getUnitNumericBounds(calendarId, uid, comps) {
+  switch (uid) {
+    case 'month':
+      return { min: 1, max: (CALENDAR_DEFINITIONS[calendarId]?.months_per_year) || 12 };
+    case 'day': {
+      let max = 31;
+      if (comps && Number.isInteger(comps.year) && Number.isInteger(comps.month) && comps.month >= 1 && comps.month <= 12) {
+        if (calendarId === 'gregorian' || calendarId === 'gregorian_swatchbeats') {
+          max = gregorianDaysInMonth(comps.year, comps.month);
+        } else if (calendarId === 'chinese') {
+          max = chineseDaysInMonth(comps.year, comps.month);
+        }
+      }
+      return { min: 1, max };
+    }
+    case 'hour': return { min: 0, max: 23 };
+    case 'minute':
+    case 'second': return { min: 0, max: 59 };
+    case 'millisecond':
+    case 'beat': return { min: 0, max: 999 };
+    case 'centibeat':
+    case 'decimal_minute':
+    case 'decimal_second': return { min: 0, max: 99 };
+    case 'decimal_hour': return { min: 0, max: 9 };
+    default: return null;
+  }
+}
+
 export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, editable, onComponentChange) {
   const calDef = CALENDAR_DEFINITIONS[calendarId];
   if (!calDef) {
@@ -776,7 +814,7 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
     const w = (uid === 'year' || uid === 'cycle' || uid === 'era') ? '70px' : (uid === 'millisecond' || uid === 'centibeat') ? '55px' : '50px';
     inp.style.cssText = 'width: ' + w + '; padding: 2px 4px; font-size: 13px; border: 1px solid var(--border); border-radius: 4px;';
 
-    const range = getCalendarUnitRange(calendarId, uid, currentComponents);
+    const range = getUnitNumericBounds(calendarId, uid, currentComponents);
     if (range) { inp.min = range.min; inp.max = range.max; }
 
     if (currentComponents[uid] !== undefined && currentComponents[uid] !== null) {
@@ -786,6 +824,10 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
 
     inp.addEventListener('input', () => {
       currentComponents[uid] = inp.value === '' ? null : parseInt(inp.value, 10);
+      if ((uid === 'year' || uid === 'month') && inputs.day) {
+        const dayRange = getUnitNumericBounds(calendarId, 'day', currentComponents);
+        if (dayRange) { inputs.day.min = dayRange.min; inputs.day.max = dayRange.max; }
+      }
       updateWeekday();
       if (onComponentChange) onComponentChange({ ...currentComponents });
     });
@@ -805,7 +847,7 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
   function updateWeekday() {
     if (!autoWeekday) return;
     if (currentComponents.year && currentComponents.month && currentComponents.day) {
-      const jdn = calendarToJDN(calendarId, currentComponents);
+      const jdn = safeCalendarToJDN(calendarId, currentComponents);
       if (jdn !== null) {
         const wd = weekdayFromJDN(jdn);
         var wdNamesRaw = calDef.weekday_names && calDef.weekday_names[lang] ? calDef.weekday_names[lang] : (calDef.weekday_names && calDef.weekday_names['en'] ? calDef.weekday_names['en'] : null);
@@ -814,6 +856,8 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
       } else {
         wdSpan.textContent = '';
       }
+    } else {
+      wdSpan.textContent = '';
     }
   }
   if (autoWeekday) {
@@ -830,7 +874,7 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
      * calendar components to a JDN and then to Gregorian date format.
      */
     function updateConv() {
-      const jdn = calendarToJDN(calendarId, currentComponents);
+      const jdn = safeCalendarToJDN(calendarId, currentComponents);
       if (jdn !== null) {
         const greg = jdnToGregorian(jdn);
         convSpan.textContent = `= ${greg.year}-${String(greg.month).padStart(2, '0')}-${String(greg.day).padStart(2, '0')} (Greg.)`;
@@ -886,12 +930,27 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
 
   const currentCalendarId = dateObj ? dateObj.calendar : activeCalendars[0].calendar;
   const currentComponents = dateObj ? { ...(dateObj.components || {}) } : {};
-  let selectedCalendar = currentCalendarId;
+  let sourceJdn = null;
+  if (dateObj && typeof dateObj.numeric === 'number' && Number.isFinite(dateObj.numeric)) {
+    sourceJdn = Math.floor(dateObj.numeric);
+  } else if (dateObj && dateObj.components) {
+    sourceJdn = safeCalendarToJDN(currentCalendarId, dateObj.components);
+  }
+  let selectedCalendar = activeCalendars.some(c => c.calendar === currentCalendarId)
+    ? currentCalendarId
+    : activeCalendars[0].calendar;
 
   if (activeCalendars.length === 1) {
     const calEntry = activeCalendars[0];
-    const panel = buildCalendarPanel(calEntry.calendar, calEntry.min_unit || 'year', calEntry.max_unit || 'second', currentComponents, editable, (comps) => {
+    const initialComps = (calEntry.calendar !== currentCalendarId && sourceJdn !== null)
+      ? { ...currentComponents, ...jdnToCalendar(calEntry.calendar, sourceJdn) }
+      : currentComponents;
+    const panel = buildCalendarPanel(calEntry.calendar, calEntry.min_unit || 'year', calEntry.max_unit || 'second', initialComps, editable, (comps) => {
+      const editedJdn = safeCalendarToJDN(calEntry.calendar, comps);
+      if (editedJdn === null) return;
+      sourceJdn = editedJdn;
       const numeric = componentsToNumeric(calEntry.calendar, comps);
+      if (numeric === null) return;
       if (onChange) onChange({ numeric, calendar: calEntry.calendar, components: comps });
     });
     return panel;
@@ -909,13 +968,28 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
   panelContainer.className = 'calendar-panel-container';
 
   const lang = window.currentLang || 'pt';
-  let activeComps = { ...currentComponents };
   let activeCalId = selectedCalendar;
+  let activeComps = (activeCalId !== currentCalendarId && sourceJdn !== null)
+    ? deriveComponentsForCalendar(activeCalId, sourceJdn, currentComponents)
+    : { ...currentComponents };
+
+  /**
+   * @description Derives display components for `targetCalId` directly from the preserved
+   * canonical JDN, retaining calendar-independent time components from `timeSource`.
+   */
+  function deriveComponentsForCalendar(targetCalId, jdn, timeSource) {
+    const converted = jdnToCalendar(targetCalId, jdn);
+    const timeKeys = ['hour', 'minute', 'second', 'millisecond', 'beat', 'centibeat', 'decimal_hour', 'decimal_minute', 'decimal_second'];
+    if (timeSource) {
+      timeKeys.forEach(k => { if (timeSource[k] !== undefined) converted[k] = timeSource[k]; });
+    }
+    return converted;
+  }
 
   /**
    * @description Converts date/time components from one calendar system to another by
-   * round-tripping through JDN. Preserves time components (hour, minute, etc.) across
-   * conversion since they are calendar-independent.
+   * using the preserved source JDN when available, falling back to JDN conversion from
+   * `srcComps` only when no source JDN exists yet.
    * @param {string} targetCalId - Target calendar system identifier.
    * @param {string} srcCalId - Source calendar system identifier.
    * @param {Object} srcComps - Source date/time components.
@@ -923,12 +997,9 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
    */
   function convertComponentsTo(targetCalId, srcCalId, srcComps) {
     if (targetCalId === srcCalId) return { ...srcComps };
-    const jdn = calendarToJDN(srcCalId, srcComps);
+    const jdn = sourceJdn !== null ? sourceJdn : safeCalendarToJDN(srcCalId, srcComps);
     if (jdn === null) return {};
-    const converted = jdnToCalendar(targetCalId, jdn);
-    const timeKeys = ['hour', 'minute', 'second', 'millisecond', 'beat', 'centibeat', 'decimal_hour', 'decimal_minute', 'decimal_second'];
-    timeKeys.forEach(k => { if (srcComps[k] !== undefined) converted[k] = srcComps[k]; });
-    return converted;
+    return deriveComponentsForCalendar(targetCalId, jdn, srcComps);
   }
 
   /**
@@ -942,7 +1013,11 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
     if (!calEntry) return;
     const panel = buildCalendarPanel(calEntry.calendar, calEntry.min_unit || 'year', calEntry.max_unit || 'second', activeComps, editable, (comps) => {
       activeComps = comps;
+      const editedJdn = safeCalendarToJDN(calEntry.calendar, comps);
+      if (editedJdn === null) return;
+      sourceJdn = editedJdn;
       const numeric = componentsToNumeric(calEntry.calendar, comps);
+      if (numeric === null) return;
       if (onChange) onChange({ numeric, calendar: calEntry.calendar, components: comps });
     });
     panelContainer.appendChild(panel);
@@ -951,11 +1026,23 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
   activeCalendars.forEach(calEntry => {
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.dataset.calendar = calEntry.calendar;
     btn.className = 'calendar-tab-btn' + (calEntry.calendar === activeCalId ? ' active' : '');
-    const title = calEntry.title && typeof calEntry.title === 'object' ? (calEntry.title[lang] || calEntry.title['en'] || calEntry.title['pt'] || calEntry.calendar) : calEntry.calendar;
+    const defTitle = CALENDAR_DEFINITIONS[calEntry.calendar] && CALENDAR_DEFINITIONS[calEntry.calendar].title;
+    const titleObj = (calEntry.title && typeof calEntry.title === 'object') ? calEntry.title : defTitle;
+    let title = titleObj
+      ? (titleObj[lang] || titleObj['en'] || titleObj['pt'] || calEntry.calendar)
+      : calEntry.calendar;
+    if (CALENDAR_DEFINITIONS[calEntry.calendar] && CALENDAR_DEFINITIONS[calEntry.calendar].approximate && defTitle) {
+      const canonicalTitle = defTitle[lang] || defTitle['en'] || defTitle['pt'];
+      if (canonicalTitle && !/\((?:aproximação|approximation|aproximación|approssimazione|näherung)\)/i.test(title)) {
+        title = canonicalTitle;
+      }
+    }
     btn.textContent = title;
     btn.style.cssText = 'padding: 3px 8px; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; background: ' + (calEntry.calendar === activeCalId ? 'var(--primary); color: var(--primary-foreground);' : 'var(--card); color: var(--foreground);');
     btn.addEventListener('click', () => {
+      if (calEntry.calendar === activeCalId) return;
       const newComps = convertComponentsTo(calEntry.calendar, activeCalId, activeComps);
       activeCalId = calEntry.calendar;
       activeComps = newComps;

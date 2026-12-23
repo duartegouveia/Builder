@@ -118,7 +118,7 @@ export const AGENDA_TOPIC = defineTopic({
           title: { pt: 'Doze sistemas de calendário', en: 'Twelve calendar systems' },
           body: [
             { pt: 'Gregoriano, persa, hebraico, hijri, hindu, etíope…', en: 'Gregorian, Persian, Hebrew, Hijri, Hindu, Ethiopian…' },
-            { pt: 'Copta, chinês, eras japonesas, republicano francês e mais.', en: 'Coptic, Chinese, Japanese eras, French Republican and more.' },
+            { pt: 'Copta, chinês (aproximação), eras japonesas, republicano francês e mais.', en: 'Coptic, Chinese (approximation), Japanese eras, French Republican and more.' },
             { pt: 'A mesma data, traduzida instantaneamente para cada um.', en: 'The same date, instantly translated into each one.' },
           ],
           notes: { pt: 'Percorra o seletor de calendário e mostre a data de hoje em três sistemas.', en: 'Walk through the calendar selector and show today\u2019s date in three systems.' },
@@ -186,7 +186,7 @@ export const AGENDA_TOPIC = defineTopic({
           title: { pt: 'Doze calendários ao seu dispor', en: 'Twelve calendars at your fingertips' },
           body: [
             { pt: 'Gregoriano, persa, hebraico, hijri, hindu, etíope.', en: 'Gregorian, Persian, Hebrew, Hijri, Hindu, Ethiopian.' },
-            { pt: 'Copta, chinês, eras japonesas, republicano francês.', en: 'Coptic, Chinese, Japanese eras, French Republican.' },
+            { pt: 'Copta, chinês (aproximação), eras japonesas, republicano francês.', en: 'Coptic, Chinese (approximation), Japanese eras, French Republican.' },
             { pt: 'Troque a qualquer momento, sem perder o sítio onde estava.', en: 'Switch at any moment, without losing your place.' },
           ],
           notes: { pt: 'Mostre a troca de sistema mantendo o mesmo dia em foco.', en: 'Show the system switch keeping the same day in focus.' },
@@ -274,8 +274,8 @@ export const AGENDA_TOPIC = defineTopic({
           id: 'systems',
           title: { pt: 'Os doze calendários', en: 'The twelve calendars' },
           body: [
-            { pt: 'Solares: gregoriano, persa, etíope, copta.', en: 'Solar: Gregorian, Persian, Ethiopian, Coptic.' },
-            { pt: 'Lunissolares: hebraico, hindu, chinês.', en: 'Lunisolar: Hebrew, Hindu, Chinese.' },
+            { pt: 'Solares e aproximação: gregoriano, persa, etíope, copta, chinês (aproximação).', en: 'Solar and approximation: Gregorian, Persian, Ethiopian, Coptic, Chinese (approximation).' },
+            { pt: 'Lunissolares: hebraico, hindu.', en: 'Lunisolar: Hebrew, Hindu.' },
             { pt: 'Lunar e de eras: hijri, eras japonesas, republicano francês.', en: 'Lunar and era-based: Hijri, Japanese eras, French Republican.' },
           ],
           notes: { pt: 'Agrupe por tipo para que os doze sejam fáceis de recordar.', en: 'Group by type so the twelve are easy to remember.' },

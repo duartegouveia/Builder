@@ -2273,7 +2273,7 @@ export function generateDemoRelation() {
           },
           {
             calendar: 'chinese',
-            title: { pt: 'Chinês', en: 'Chinese', es: 'Chino', fr: 'Chinois', it: 'Cinese', de: 'Chinesisch' },
+            title: { pt: 'Chinês (aproximação)', en: 'Chinese (approximation)', es: 'Chino (aproximación)', fr: 'Chinois (approximation)', it: 'Cinese (approssimazione)', de: 'Chinesisch (Näherung)' },
             active: true,
             min_unit: 'cycle',
             max_unit: 'second'
