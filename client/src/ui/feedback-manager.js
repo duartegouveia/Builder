@@ -68,27 +68,77 @@ export function showFeedbackManager() {
       '<div style="flex:1;min-width:160px;"><label style="display:block;margin-bottom:4px;font-weight:600;font-size:0.8rem;">' + escapeHtml(t('relation.feedback.context')) + '</label>' +
         '<input type="text" class="fm-filter-context" data-testid="feedback-filter-context" placeholder="' + escapeHtml(t('relation.feedback.filter_context_placeholder')) + '" style="width:100%;padding:6px 10px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--surface-base);color:var(--foreground);box-sizing:border-box;"></div>' +
       '<button class="fm-refresh" data-testid="feedback-manager-refresh" style="padding:6px 16px;border:none;border-radius:4px;background:var(--primary-600,#4f46e5);color:#fff;cursor:pointer;font-weight:600;">' + escapeHtml(t('relation.feedback.refresh')) + '</button>' +
-      '<button class="fm-open-relation" data-testid="feedback-open-relation" style="padding:6px 16px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--surface-base);color:var(--foreground);cursor:pointer;font-weight:600;">' + escapeHtml(t('relation.feedback.open_as_relation')) + '</button>' +
+      '<button class="fm-open-relation" data-testid="feedback-open-relation" disabled style="padding:6px 16px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--surface-base);color:var(--foreground);cursor:pointer;font-weight:600;">' + escapeHtml(t('relation.feedback.open_as_relation')) + '</button>' +
     '</div>' +
     '<div class="fm-list" data-testid="feedback-manager-list"></div>';
 
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
 
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
-  dialog.querySelector('.fm-close').addEventListener('click', () => overlay.remove());
-
   const listEl = dialog.querySelector('.fm-list');
   const summaryEl = dialog.querySelector('.fm-summary');
   const typeSel = dialog.querySelector('.fm-filter-type');
   const stateSel = dialog.querySelector('.fm-filter-state');
   const contextInput = dialog.querySelector('.fm-filter-context');
+  const openRelationBtn = dialog.querySelector('.fm-open-relation');
 
-  let loadSeq = 0;
+  let _debounce = null;
+  let requestId = 0;
+  let loadState = 'loading';
+  let lastItems = null;
+  let lastFilterSignature = null;
   let renderGeneration = 0;
   let patchSeq = 0;
   const confirmedStatesById = new Map();
   const activePatchSeqBySel = new WeakMap();
+
+  function getFilterState() {
+    const type = typeSel.value || '';
+    const state = stateSel.value || '';
+    const context = contextInput.value.trim();
+    const params = new URLSearchParams();
+    if (type) params.set('type', type);
+    if (state) params.set('state', state);
+    if (context) params.set('context', context);
+    return {
+      qs: params.toString(),
+      signature: JSON.stringify([type, state, context])
+    };
+  }
+
+  function syncOpenRelationButton() {
+    const { signature } = getFilterState();
+    const ready =
+      loadState === 'loaded' &&
+      Array.isArray(lastItems) &&
+      lastFilterSignature === signature;
+    openRelationBtn.disabled = !ready;
+  }
+
+  function invalidateForLoading() {
+    requestId += 1;
+    renderGeneration += 1;
+    loadState = 'loading';
+    lastItems = null;
+    lastFilterSignature = null;
+    summaryEl.textContent = '';
+    listEl.innerHTML = '<p style="padding:24px;text-align:center;color:var(--muted-foreground,#888);" data-testid="feedback-manager-loading">' + escapeHtml(t('relation.feedback.loading')) + '</p>';
+    syncOpenRelationButton();
+    return requestId;
+  }
+
+  function closeDialog() {
+    if (_debounce) {
+      clearTimeout(_debounce);
+      _debounce = null;
+    }
+    requestId += 1;
+    renderGeneration += 1;
+    overlay.remove();
+  }
+
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDialog(); });
+  dialog.querySelector('.fm-close').addEventListener('click', closeDialog);
 
   function renderItems(items) {
     renderGeneration++;
@@ -188,54 +238,79 @@ export function showFeedbackManager() {
   }
 
   function load() {
-    const myLoadSeq = ++loadSeq;
-    renderGeneration++;
-    listEl.innerHTML = '<p style="padding:24px;text-align:center;color:var(--muted-foreground,#888);">' + escapeHtml(t('relation.feedback.loading')) + '</p>';
-    const params = new URLSearchParams();
-    if (typeSel.value) params.set('type', typeSel.value);
-    if (stateSel.value) params.set('state', stateSel.value);
-    if (contextInput.value.trim()) params.set('context', contextInput.value.trim());
-    const qs = params.toString();
+    if (_debounce) {
+      clearTimeout(_debounce);
+      _debounce = null;
+    }
+    const currentReqId = invalidateForLoading();
+    const { qs, signature } = getFilterState();
     fetch('/api/feedback' + (qs ? '?' + qs : ''))
       .then(res => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(data => {
-        if (myLoadSeq !== loadSeq || !overlay.isConnected) return;
-        renderSummary(data.summary);
-        renderItems(data.items || []);
+        if (currentReqId !== requestId || getFilterState().signature !== signature || !overlay.isConnected) return;
+        const items = Array.isArray(data && data.items) ? data.items : [];
+        lastItems = structuredClone(items);
+        lastFilterSignature = signature;
+        loadState = 'loaded';
+        renderSummary(data && data.summary);
+        renderItems(lastItems);
+        syncOpenRelationButton();
       })
       .catch(err => {
-        if (myLoadSeq !== loadSeq || !overlay.isConnected) return;
+        if (currentReqId !== requestId || getFilterState().signature !== signature || !overlay.isConnected) return;
+        loadState = 'error';
+        lastItems = null;
+        lastFilterSignature = null;
+        summaryEl.textContent = '';
         listEl.innerHTML = '<p style="padding:24px;text-align:center;color:#e53935;" data-testid="feedback-manager-error">' + escapeHtml(t('relation.feedback.load_error')) + '</p>';
+        syncOpenRelationButton();
         console.error('[feedback-manager] load failed:', err);
       });
   }
 
   dialog.querySelector('.fm-refresh').addEventListener('click', load);
 
-  dialog.querySelector('.fm-open-relation').addEventListener('click', () => {
-    fetch('/api/feedback')
-      .then(res => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(data => {
-        overlay.remove();
-        if (_deps.openAsRelation) _deps.openAsRelation(data.items || []);
-      })
-      .catch(err => {
-        if (_deps.showToast) _deps.showToast(t('relation.feedback.load_error'), 'error');
-        console.error('[feedback-manager] open as relation failed:', err);
-      });
+  openRelationBtn.addEventListener('click', () => {
+    const { signature } = getFilterState();
+    if (loadState !== 'loaded' || !Array.isArray(lastItems) || lastFilterSignature !== signature) {
+      return;
+    }
+    if (typeof _deps.openAsRelation !== 'function') {
+      if (_deps.showToast) _deps.showToast(t('relation.feedback.load_error'), 'error');
+      return;
+    }
+    const clonedItems = structuredClone(lastItems);
+    try {
+      const result = _deps.openAsRelation(clonedItems);
+      if (result && typeof result.then === 'function') {
+        openRelationBtn.disabled = true;
+        Promise.resolve(result).then(() => {
+          closeDialog();
+        }).catch(err => {
+          syncOpenRelationButton();
+          if (_deps.showToast) _deps.showToast(t('relation.feedback.load_error'), 'error');
+          console.error('[feedback-manager] open as relation failed:', err);
+        });
+      } else {
+        closeDialog();
+      }
+    } catch (err) {
+      if (_deps.showToast) _deps.showToast(t('relation.feedback.load_error'), 'error');
+      console.error('[feedback-manager] open as relation failed:', err);
+    }
   });
   typeSel.addEventListener('change', load);
   stateSel.addEventListener('change', load);
-  let _debounce = null;
   contextInput.addEventListener('input', () => {
     if (_debounce) clearTimeout(_debounce);
-    _debounce = setTimeout(load, 300);
+    invalidateForLoading();
+    _debounce = setTimeout(() => {
+      _debounce = null;
+      load();
+    }, 300);
   });
 
   load();
